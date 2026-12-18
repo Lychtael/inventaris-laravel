@@ -98,6 +98,15 @@ class ProcessAsetImport implements ShouldQueue
                 $lokasi_csv = trim($row[15] ?? null);
                 $pengguna = trim($row[17] ?? null);
                 $status_csv = trim($row[18] ?? 'Tersedia'); 
+                // Sheet sensus menulis klasifikasi di kolom status ("KIB C"): jadikan KIB, bukan status
+                $kib_csv = null;
+                if (preg_match('/^KIB\s*([A-F])$/i', $status_csv, $m)) {
+                    $kib_csv = strtoupper($m[1]);
+                    $status_csv = '';
+                }
+                if ($status_csv === '') {
+                    $status_csv = 'Tersedia';
+                }
                 // ======================================
                 
                 // Validasi data wajib
@@ -155,6 +164,7 @@ class ProcessAsetImport implements ShouldQueue
                         // Data Teks Manual dari CSV
                         'nama_barang' => $nama_barang_dan_jenis,
                         'kode_barang' => $kode_barang,
+                        'kib' => $kib_csv, // ditimpa otomatis bila kode barang dikenali
                         'register' => $registerUnit,
                         'merk_type' => $merk_type,
                         'nomor_spek' => $nomor_spek,

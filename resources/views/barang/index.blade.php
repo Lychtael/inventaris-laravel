@@ -41,7 +41,7 @@
                                 <div class="col-md-8">
                                     <form action="{{ route('barang.index') }}" method="get">
                                         <div class="row align-items-end">
-                                            <div class="col-md-4">
+                                            <div class="col-md-3">
                                                 <label class="form-label">Filter Dinas:</label>
                                                 <select name="id_dinas" class="form-select">
                                                     <option value="">Semua Dinas</option>
@@ -59,12 +59,21 @@
                                                     @endforeach
                                                 </select>
                                             </div>
-                                            <div class="col-md-3">
+                                            <div class="col-md-2">
                                                 <label class="form-label">Filter Lokasi:</label>
                                                 <select name="id_lokasi" class="form-select">
                                                     <option value="">Semua Lokasi</option>
                                                     @foreach($lokasi_list as $item)
                                                         <option value="{{ $item->id }}" @selected(($current_filters['id_lokasi'] ?? '') == $item->id)>{{ $item->nama_lokasi }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">Filter KIB:</label>
+                                                <select name="kib" class="form-select">
+                                                    <option value="">Semua KIB</option>
+                                                    @foreach(\App\Models\Barang::DAFTAR_KIB as $huruf => $label)
+                                                        <option value="{{ $huruf }}" @selected(($current_filters['kib'] ?? '') == $huruf)>KIB {{ $huruf }}</option>
                                                     @endforeach
                                                 </select>
                                             </div>
@@ -93,6 +102,7 @@
                                     <th>Nama Barang / Jenis</th>
                                     <th>Dinas / Bidang</th>
                                     <th>Kode Barang</th>
+                                    <th>KIB</th>
                                     <th>Register</th>
                                     <th>Merk / Type</th>
                                     <th>No. Spek</th>
@@ -153,8 +163,8 @@
                         $('#table-body').html(data);
                     },
                     error: function() {
-                        // Pastikan colspan-nya 18
-                        $('#table-body').html('<tr><td colspan="18" class="text-center text-danger">Terjadi error saat mencari...</td></tr>');
+                        // Pastikan colspan-nya 19
+                        $('#table-body').html('<tr><td colspan="19" class="text-center text-danger">Terjadi error saat mencari...</td></tr>');
                     }
                 });
             });

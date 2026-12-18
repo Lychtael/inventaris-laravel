@@ -31,6 +31,7 @@ class Barang extends Model
         // GRUP 2: Data Unik (Input Manual Teks)
         'nama_barang', 
         'kode_barang', 
+        'kib',
         'register', 
         'merk_type',
         'nomor_spek',
@@ -44,6 +45,54 @@ class Barang extends Model
         'tahun_pembelian',
         'harga',
     ];
+
+    /** Kartu Inventaris Barang sesuai Permendagri. */
+    public const DAFTAR_KIB = [
+        'A' => 'KIB A - Tanah',
+        'B' => 'KIB B - Peralatan dan Mesin',
+        'C' => 'KIB C - Gedung dan Bangunan',
+        'D' => 'KIB D - Jalan, Irigasi dan Jaringan',
+        'E' => 'KIB E - Aset Tetap Lainnya',
+        'F' => 'KIB F - Konstruksi Dalam Pengerjaan',
+    ];
+
+    protected static function booted(): void
+    {
+        // KIB mengikuti golongan kode barang bila bisa dibaca;
+        // input manual hanya dipakai kalau kode barang tidak dikenali.
+        static::saving(function (Barang $barang) {
+            $kib = self::kibDariKode($barang->kode_barang);
+            if ($kib !== null) {
+                $barang->kib = $kib;
+            }
+        });
+    }
+
+    /**
+     * Tentukan KIB dari golongan kode barang:
+     * - Permendagri 108/2016: 1.3.G.xx... (1 = Aset, 3 = Aset Tetap, G = golongan 1-6)
+     * - Permendagri 17/2007 : 0G.xx.xx... (golongan 01-06 di segmen pertama)
+     */
+    public static function kibDariKode(?string $kode): ?string
+    {
+        $segmen = array_map('trim', explode('.', trim((string) $kode)));
+        $huruf = ['1' => 'A', '2' => 'B', '3' => 'C', '4' => 'D', '5' => 'E', '6' => 'F'];
+
+        if (count($segmen) >= 3 && $segmen[0] === '1' && $segmen[1] === '3') {
+            return $huruf[ltrim($segmen[2], '0')] ?? null;
+        }
+
+        if (count($segmen) >= 2 && strlen($segmen[0]) === 2 && ctype_digit($segmen[0])) {
+            return $huruf[ltrim($segmen[0], '0')] ?? null;
+        }
+
+        return null;
+    }
+
+    public function getNamaKibAttribute(): ?string
+    {
+        return self::DAFTAR_KIB[$this->kib] ?? null;
+    }
 
     /** Register Permendagri: 6 digit dengan nol di depan, urut per kode barang. */
     public const PANJANG_REGISTER = 6;

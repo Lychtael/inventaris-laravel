@@ -27,6 +27,8 @@ File: resources/views/barang/_tabel_aset.blade.php
 
     {{-- 4. Kode Barang --}}
     <td>{{ $brg->kode_barang ?? '-' }}</td>
+    {{-- 4b. KIB --}}
+    <td>{{ $brg->kib ? 'KIB ' . $brg->kib : '-' }}</td>
     {{-- 5. Register --}}
     <td>{{ $brg->register ?? '-' }}</td>
     {{-- 6. Merk/Type --}}
@@ -75,6 +77,6 @@ File: resources/views/barang/_tabel_aset.blade.php
 </tr>
 @empty
 <tr>
-    <td colspan="18" class="text-center">Data aset tidak ditemukan.</td>
+    <td colspan="19" class="text-center">Data aset tidak ditemukan.</td>
 </tr>
 @endforelse

@@ -42,6 +42,9 @@ class BarangController extends Controller
         if ($request->filled('id_lokasi')) {
             $query->where('id_lokasi', $request->id_lokasi);
         }
+        if ($request->filled('kib')) {
+            $query->where('kib', $request->kib);
+        }
         
         $barang = $query->orderBy('id', 'desc')->paginate($limit)->withQueryString();
         
@@ -55,7 +58,7 @@ class BarangController extends Controller
             'dinas_list' => $dinas_list,
             'bidang_list' => $bidang_list,
             'lokasi_list' => Lokasi::orderBy('nama_lokasi', 'asc')->get(),
-            'current_filters' => $request->only(['id_dinas', 'id_bidang', 'id_lokasi']),
+            'current_filters' => $request->only(['id_dinas', 'id_bidang', 'id_lokasi', 'kib']),
             'judul' => 'Daftar Aset Barang'
         ]);
     }
@@ -152,6 +155,8 @@ class BarangController extends Controller
             // Grup 2: Data Teks (Manual)
             'nama_barang' => 'required|string|max:255',
             'kode_barang' => 'nullable|string|max:100',
+            // Diisi otomatis dari kode barang; pilihan manual hanya dipakai bila kode tidak dikenali
+            'kib' => ['nullable', Rule::in(array_keys(Barang::DAFTAR_KIB))],
             'merk_type' => 'nullable|string|max:100',
             'nomor_spek' => 'nullable|string|max:100',
             'bahan' => 'nullable|string|max:100',
@@ -371,6 +376,9 @@ class BarangController extends Controller
         if ($request->filled('id_lokasi')) {
             $query->where('id_lokasi', $request->id_lokasi);
         }
+        if ($request->filled('kib')) {
+            $query->where('kib', $request->kib);
+        }
         
         $data_barang = $query->orderBy('id', 'asc')->get(); // Ambil semua data yang terfilter
 
@@ -389,6 +397,7 @@ class BarangController extends Controller
                 'Dinas Pemilik',
                 'Bidang Pemilik',
                 'Kode Barang',
+                'KIB',
                 'Register',
                 'Merk / Type',
                 'No. Spek (Sertifikat/Pabrik/Dll)',
@@ -413,6 +422,7 @@ class BarangController extends Controller
                     $barang->dinas->nama_dinas ?? 'N/A',
                     $barang->bidang->nama_bidang ?? 'N/A',
                     $barang->kode_barang,
+                    $barang->kib,
                     $barang->register,
                     $barang->merk_type,
                     $barang->nomor_spek,

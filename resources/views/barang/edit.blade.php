@@ -111,6 +111,17 @@
                                     </div>
                                 </div>
                                 <div class="mb-3">
+                                    <label for="kib" class="form-label">Klasifikasi KIB</label>
+                                    <select class="form-select @error('kib') is-invalid @enderror" id="kib" name="kib">
+                                        <option value="">-- Otomatis dari Kode Barang --</option>
+                                        @foreach (\App\Models\Barang::DAFTAR_KIB as $huruf => $label)
+                                            <option value="{{ $huruf }}" @selected(old('kib', $barang->kib) == $huruf)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('kib') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    <div class="form-text">Kode barang yang dikenali (mis. 1.3.2.xx = KIB B) selalu menentukan KIB; pilihan ini dipakai bila kode kosong/tidak dikenali.</div>
+                                </div>
+                                <div class="mb-3">
                                     <label for="merk_type" class="form-label">Merk / Type</label>
                                     <input type="text" class="form-control @error('merk_type') is-invalid @enderror" 
                                            id="merk_type" name="merk_type" value="{{ old('merk_type', $barang->merk_type) }}">
