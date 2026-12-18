@@ -70,6 +70,11 @@ class StatusAsetController extends Controller
      */
     public function update(Request $request, StatusAset $statusAset)
     {
+        if ($statusAset->isStatusSistem() && $request->input('nama_status') !== $statusAset->nama_status) {
+            return redirect()->route('status-aset.index')
+                             ->with('error', 'Status "' . $statusAset->nama_status . '" dipakai sistem peminjaman dan tidak boleh diganti namanya.');
+        }
+
         $validated = $request->validate([
             'nama_status' => 'required|string|max:50|unique:status_aset,nama_status,' . $statusAset->id,
         ]);
@@ -92,6 +97,11 @@ class StatusAsetController extends Controller
      */
     public function destroy(StatusAset $statusAset)
     {
+        if ($statusAset->isStatusSistem()) {
+            return redirect()->route('status-aset.index')
+                             ->with('error', 'Status "' . $statusAset->nama_status . '" dipakai sistem peminjaman dan tidak boleh dihapus.');
+        }
+
         // Cek apakah status masih dipakai oleh barang
         if ($statusAset->barang()->withTrashed()->count() > 0) {
             return redirect()->route('status-aset.index')

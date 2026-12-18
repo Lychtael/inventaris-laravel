@@ -12,14 +12,11 @@ use App\Http\Controllers\DinasController;
 use App\Http\Controllers\BidangController;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\StatusAsetController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
-
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware(['auth', 'verified'])->group(function () {
 
@@ -62,13 +59,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Kelola akun (registrasi publik ditutup)
         Route::resource('users', UserController::class)->except(['show']);
 
-        // (Rute StatusAset & Kondisi jika kita mau buat CRUD-nya)
+        // Status Aset (Tersedia, Dipinjam, Hilang, ...)
+        Route::resource('status-aset', StatusAsetController::class)->except(['show']);
+
         Route::get('/log', [LogController::class, 'index'])->name('log.index');
 
     });
 });
 
-Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
 require __DIR__.'/auth.php';
