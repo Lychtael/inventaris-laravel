@@ -50,7 +50,7 @@
                                                     @endforeach
                                                 </select>
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-3">
                                                 <label class="form-label">Filter Bidang:</label>
                                                 <select name="id_bidang" class="form-select">
                                                     <option value="">Semua Bidang</option>
@@ -59,7 +59,16 @@
                                                     @endforeach
                                                 </select>
                                             </div>
-                                            <div class="col-md-4 d-flex align-items-end">
+                                            <div class="col-md-3">
+                                                <label class="form-label">Filter Lokasi:</label>
+                                                <select name="id_lokasi" class="form-select">
+                                                    <option value="">Semua Lokasi</option>
+                                                    @foreach($lokasi_list as $item)
+                                                        <option value="{{ $item->id }}" @selected(($current_filters['id_lokasi'] ?? '') == $item->id)>{{ $item->nama_lokasi }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="col-md-2 d-flex align-items-end">
                                                 <button type="submit" class="btn btn-primary me-2 w-100">Filter</button>
                                                 <a href="{{ route('barang.index') }}" class="btn btn-secondary w-100">Reset</a>
                                             </div>
@@ -68,7 +77,7 @@
                                 </div>
                                 {{-- Bagian Search (Kanan) --}}
                                 <div class="col-md-4">
-                                    <label for="keyword" class="form-label">Pencarian Cepat (Nama, Kode, Merk)</label>
+                                    <label for="keyword" class="form-label">Pencarian Cepat (Nama, Kode, Merk, Lokasi)</label>
                                     <input type="text" class="form-control" placeholder="Mulai mengetik..." name="keyword" id="keyword" autocomplete="off">
                                 </div>
                             </div>
@@ -92,7 +101,7 @@
                                     <th>Ukuran</th>
                                     <th>Satuan</th>
                                     <th>Harga (Rp)</th>
-                                    <th>Lokasi (Teks)</th>
+                                    <th>Lokasi</th>
                                     <th>Kondisi</th>
                                     <th>Status</th>
                                     <th>Pengguna</th>

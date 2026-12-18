@@ -7,7 +7,7 @@ use App\Models\Barang;
 use App\Models\JenisBarang;
 use App\Models\SumberBarang;
 use App\Models\Kondisi;
-// use App\Models\Lokasi; // <-- HAPUS BARIS INI
+use App\Models\Lokasi;
 use App\Models\StatusAset;
 use App\Models\LogAktivitas;
 use App\Models\User;
@@ -42,7 +42,7 @@ class ProcessAsetImport implements ShouldQueue
     }
 
     /**
-     * Execute the job. (VERSI FINAL - TANPA TABEL LOKASI)
+     * Execute the job.
      */
     public function handle(): void
     {
@@ -94,7 +94,7 @@ class ProcessAsetImport implements ShouldQueue
                 $harga_cleaned = str_replace(',', '.', $harga_cleaned);
                 $harga = !empty($harga_cleaned) ? (float)$harga_cleaned : 0;
                 $keterangan = trim($row[14] ?? null);
-                $lokasi_csv = trim($row[15] ?? null); // (Simpan sebagai Teks)
+                $lokasi_csv = trim($row[15] ?? null);
                 $pengguna = trim($row[17] ?? null);
                 $status_csv = trim($row[18] ?? 'Tersedia'); 
                 // ======================================
@@ -110,11 +110,7 @@ class ProcessAsetImport implements ShouldQueue
                 $sumber_id = SumberBarang::firstOrCreate(['nama_sumber' => $asal_perolehan])->id;
                 $kondisi_id = Kondisi::firstOrCreate(['nama_kondisi' => $keadaan_barang])->id;
                 $status_id = StatusAset::firstOrCreate(['nama_status' => $status_csv])->id;
-
-                // === LOGIKA LOKASI (YANG BENAR) ===
-                // Kita TIDAK pakai $lokasi_id
-                // Kita simpan $lokasi_csv (teks) apa adanya
-                // ================================
+                $lokasi_id = Lokasi::cariAtauBuat($lokasi_csv)?->id;
 
                 // LOGIKA UTAMA: Loop berdasarkan 'JUMLAH'
                 for ($i = 0; $i < $jumlah; $i++) {
@@ -138,7 +134,7 @@ class ProcessAsetImport implements ShouldQueue
                         'bahan' => $bahan,
                         'ukuran' => $ukuran,
                         'satuan' => $satuan,
-                        'lokasi' => $lokasi_csv, // <-- SIMPAN SEBAGAI TEKS
+                        'id_lokasi' => $lokasi_id,
                         'pengguna' => $pengguna,
                         'keterangan' => $keterangan,
                         

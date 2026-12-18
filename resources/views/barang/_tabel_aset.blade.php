@@ -43,8 +43,8 @@ File: resources/views/barang/_tabel_aset.blade.php
     <td>{{ $brg->satuan ?? '-' }}</td>
     {{-- 12. Harga --}}
     <td>{{ number_format($brg->harga ?? 0, 0, ',', '.') }}</td>
-    {{-- 13. Lokasi (Teks) --}}
-    <td>{{ $brg->lokasi ?? '-' }}</td> 
+    {{-- 13. Lokasi --}}
+    <td>{{ $brg->lokasi->nama_lokasi ?? '-' }}</td>
     {{-- 14. Kondisi --}}
     <td>{{ $brg->kondisi->nama_kondisi ?? 'N/A' }}</td>
     {{-- 15. Status --}}

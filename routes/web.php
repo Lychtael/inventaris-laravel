@@ -10,6 +10,7 @@ use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\DinasController;
 use App\Http\Controllers\BidangController;
+use App\Http\Controllers\LokasiController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -47,6 +48,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::resource('dinas', DinasController::class);
         Route::resource('bidang', BidangController::class);
+        Route::resource('lokasi', LokasiController::class)
+            ->except(['show'])
+            ->parameters(['lokasi' => 'lokasi']); // cegah singularisasi bahasa Inggris
 
         // Rute Jenis Barang (CRUD Penuh)
         Route::resource('jenisbarang', JenisBarangController::class);

@@ -26,6 +26,7 @@ class Barang extends Model
         'id_sumber', 
         'id_kondisi',
         'id_status_aset',
+        'id_lokasi',
         
         // GRUP 2: Data Unik (Input Manual Teks)
         'nama_barang', 
@@ -36,7 +37,6 @@ class Barang extends Model
         'bahan',
         'ukuran',
         'satuan',
-        'lokasi', // (Kolom Teks Biasa)
         'pengguna',
         'keterangan',
 
@@ -69,6 +69,10 @@ class Barang extends Model
 
     public function statusAset() {
         return $this->belongsTo(StatusAset::class, 'id_status_aset');
+    }
+
+    public function lokasi() {
+        return $this->belongsTo(Lokasi::class, 'id_lokasi');
     }
 
     // === RELASI HAS MANY ===

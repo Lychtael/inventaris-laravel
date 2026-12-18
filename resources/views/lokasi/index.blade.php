@@ -35,8 +35,12 @@
                             <thead>
                                 <tr>
                                     <th>No</th>
+                                    <th>Kode Lokasi</th>
                                     <th>Nama Lokasi/Ruangan</th>
+                                    <th>Bidang</th>
+                                    <th>Gedung / Lantai</th>
                                     <th>Penanggung Jawab</th>
+                                    <th>Jumlah Aset</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>
@@ -44,8 +48,12 @@
                                 @forelse ($lokasi as $item)
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $item->kode_lokasi ?? '-' }}</td>
                                     <td>{{ $item->nama_lokasi }}</td>
+                                    <td>{{ $item->bidang->nama_bidang ?? '-' }}</td>
+                                    <td>{{ collect([$item->gedung, $item->lantai ? 'Lt. ' . $item->lantai : null])->filter()->implode(', ') ?: '-' }}</td>
                                     <td>{{ $item->penanggung_jawab ?? '-' }}</td>
+                                    <td>{{ $item->barang_count }}</td>
                                     <td>
                                         <a href="{{ route('lokasi.edit', $item->id) }}" class="btn btn-sm btn-warning">Edit</a>
                                         <form action="{{ route('lokasi.destroy', $item->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin hapus? Lokasi yang masih terpakai oleh Aset tidak dapat dihapus.');">
@@ -57,7 +65,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="text-center">Belum ada data lokasi.</td>
+                                    <td colspan="8" class="text-center">Belum ada data lokasi.</td>
                                 </tr>
                                 @endforelse
                             </tbody>

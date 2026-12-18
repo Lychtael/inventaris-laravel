@@ -165,10 +165,14 @@
                                     </div>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="lokasi" class="form-label">Lokasi (Teks)</label>
-                                    <input type="text" class="form-control @error('lokasi') is-invalid @enderror" 
-                                           id="lokasi" name="lokasi" value="{{ old('lokasi', $barang->lokasi) }}" placeholder="Contoh: Ruang Rapat Lt. 2">
-                                    @error('lokasi') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    <label for="id_lokasi" class="form-label">Lokasi / Ruangan</label>
+                                    <select class="form-select @error('id_lokasi') is-invalid @enderror" id="id_lokasi" name="id_lokasi">
+                                        <option value="">-- Belum Ditentukan --</option>
+                                        @foreach ($lokasi as $item)
+                                            <option value="{{ $item->id }}" @selected(old('id_lokasi', $barang->id_lokasi) == $item->id)>{{ $item->nama_lokasi }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('id_lokasi') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 <div class="mb-3">
                                     <label for="pengguna" class="form-label">Pengguna Aset</label>
