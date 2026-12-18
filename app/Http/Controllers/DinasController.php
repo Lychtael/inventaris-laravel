@@ -37,6 +37,7 @@ class DinasController extends Controller
     {
         $validated = $request->validate([
             'nama_dinas' => 'required|string|max:150|unique:dinas,nama_dinas',
+            'kode_lokasi' => ['nullable', 'string', 'max:50', 'regex:/^[\d\s.]+$/'],
         ]);
 
         $dinas = Dinas::create($validated);
@@ -70,6 +71,7 @@ class DinasController extends Controller
     {
         $validated = $request->validate([
             'nama_dinas' => 'required|string|max:150|unique:dinas,nama_dinas,' . $dina->id,
+            'kode_lokasi' => ['nullable', 'string', 'max:50', 'regex:/^[\d\s.]+$/'],
         ]);
 
         $dina->update($validated);

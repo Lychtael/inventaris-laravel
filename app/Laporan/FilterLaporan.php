@@ -90,10 +90,12 @@ class FilterLaporan
     /** Identitas di bawah judul laporan. */
     public function identitas(): array
     {
+        $dinas = $this->idDinas ? Dinas::find($this->idDinas) : null;
         $identitas = [
             'Provinsi' => config('inventaris.provinsi'),
             'Kabupaten/Kota' => trim(preg_replace('/^PEMERINTAH\s+/i', '', config('inventaris.pemerintah'))),
-            'SKPD' => $this->idDinas ? Dinas::find($this->idDinas)?->nama_dinas : 'Semua SKPD',
+            'SKPD' => $dinas?->nama_dinas ?? 'Semua SKPD',
+            'No. Kode Lokasi' => $dinas?->kode_lokasi,
         ];
         if ($this->idBidang) {
             $identitas['Bidang'] = Bidang::find($this->idBidang)?->nama_bidang;

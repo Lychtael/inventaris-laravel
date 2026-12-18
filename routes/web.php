@@ -18,6 +18,8 @@ use App\Http\Controllers\KodeBarangController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\KendaraanController;
+use App\Http\Controllers\LabelController;
+use App\Http\Controllers\ScanController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -47,6 +49,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/barang/{barang}/kendaraan', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
     Route::put('/barang/{barang}/kendaraan', [KendaraanController::class, 'update'])->name('kendaraan.update');
     Route::delete('/barang/{barang}/kendaraan', [KendaraanController::class, 'destroy'])->name('kendaraan.destroy');
+
+    // Label QR dan scan aset
+    Route::get('/label', [LabelController::class, 'index'])->name('label.index');
+    Route::get('/label/cetak', [LabelController::class, 'cetak'])->name('label.cetak');
+    Route::post('/label/tandai', [LabelController::class, 'tandai'])->name('label.tandai');
+    Route::get('/scan', [ScanController::class, 'index'])->name('scan.index');
+    Route::get('/scan/cari', [ScanController::class, 'cari'])->name('scan.cari');
+    Route::get('/aset/{kode}/{register}', [ScanController::class, 'qr'])->name('aset.qr')
+        ->where(['kode' => '[0-9.]+', 'register' => '[0-9]+']);
 
     // Laporan resmi (Buku Inventaris, KIB, KIR, rekap)
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');

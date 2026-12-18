@@ -33,6 +33,17 @@
                                 <tr><th class="pe-4">Harga Satuan</th><td>Rp {{ number_format($barang->harga ?? 0, 0, ',', '.') }}</td></tr>
                                 <tr><th class="pe-4">Kondisi</th><td>{{ $barang->kondisi->label ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Status</th><td>{{ $barang->statusAset->nama_status ?? '-' }}</td></tr>
+                                <tr>
+                                    <th class="pe-4">Label</th>
+                                    <td>
+                                        @if ($barang->sudah_label)
+                                            <span class="badge bg-success">Sudah dilabel</span> {{ $barang->tanggal_label?->locale('id')->translatedFormat('j F Y') }}
+                                        @else
+                                            <span class="badge bg-secondary">Belum dilabel</span>
+                                        @endif
+                                        <a href="{{ route('label.cetak', ['ids' => [$barang->id]]) }}" target="_blank" class="btn btn-sm btn-outline-secondary ms-2">Cetak Label</a>
+                                    </td>
+                                </tr>
                             </table>
                             <p class="card-text">
                                 <strong>Jenis Barang:</strong>

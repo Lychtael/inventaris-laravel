@@ -11,7 +11,14 @@ class Dinas extends Model
     
     protected $table = 'dinas';
     public $timestamps = true; // Sesuai migrasi baru
-    protected $fillable = ['nama_dinas'];
+    protected $fillable = ['nama_dinas', 'kode_lokasi'];
+
+    /** "12. 01.10 " -> "12.01.10" */
+    public function setKodeLokasiAttribute($nilai): void
+    {
+        $nilai = preg_replace('/\s+/', '', (string) $nilai);
+        $this->attributes['kode_lokasi'] = $nilai === '' ? null : trim($nilai, '.');
+    }
 
     /**
      * Relasi: Satu Dinas memiliki banyak Bidang

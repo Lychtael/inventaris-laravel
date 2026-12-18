@@ -45,6 +45,15 @@ class Barang extends Model
         // GRUP 3: Data Unik (Input Manual Angka)
         'tahun_pembelian',
         'harga',
+
+        // GRUP 4: Label
+        'sudah_label',
+        'tanggal_label',
+    ];
+
+    protected $casts = [
+        'sudah_label' => 'boolean',
+        'tanggal_label' => 'date',
     ];
 
     /** Kartu Inventaris Barang sesuai Permendagri. */
@@ -188,6 +197,17 @@ class Barang extends Model
     protected function setKodeBarangAttribute($value): void
     {
         $this->attributes['kode_barang'] = self::formatKodeBarang($value);
+    }
+
+    /**
+     * Alamat yang disimpan di QR label. Memakai kode barang + register (stabil
+     * walau database dipindah); aset tanpa keduanya memakai id.
+     */
+    public function urlLabel(): string
+    {
+        return $this->kode_barang && $this->register
+            ? route('aset.qr', ['kode' => $this->kode_barang, 'register' => $this->register])
+            : route('barang.show', $this);
     }
 
     // === RELASI BARU (BELONGS TO) ===

@@ -21,43 +21,43 @@
                     <x-nav-link :href="route('kendaraan.index')" :active="request()->routeIs('kendaraan.*')">
                         Kendaraan
                     </x-nav-link>
+                    <x-nav-link :href="route('label.index')" :active="request()->routeIs('label.*')">
+                        Label
+                    </x-nav-link>
+                    <x-nav-link :href="route('scan.index')" :active="request()->routeIs('scan.*')">
+                        Scan
+                    </x-nav-link>
                     <x-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
                         Laporan
                     </x-nav-link>
-                    @if (Auth::user()->id_peran == 1)
-                        <x-nav-link :href="route('dinas.index')" :active="request()->routeIs('dinas.*')">
-                            Dinas
-                        </x-nav-link>
-                        <x-nav-link :href="route('bidang.index')" :active="request()->routeIs('bidang.*')">
-                            Bidang
-                        </x-nav-link>
-                        <x-nav-link :href="route('pegawai.index')" :active="request()->routeIs('pegawai.*')">
-                            Pegawai
-                        </x-nav-link>
-                        <x-nav-link :href="route('lokasi.index')" :active="request()->routeIs('lokasi.*')">
-                            Lokasi
-                        </x-nav-link>
-                        <x-nav-link :href="route('kode-barang.index')" :active="request()->routeIs('kode-barang.*')">
-                            Kode Barang
-                        </x-nav-link>
-                        <x-nav-link :href="route('jenisbarang.index')" :active="request()->routeIs('jenisbarang.*')">
-                            Jenis Barang
-                        </x-nav-link>
-                        <x-nav-link :href="route('sumberbarang.index')" :active="request()->routeIs('sumberbarang.*')">
-                            Sumber Barang
-                        </x-nav-link>
-                        <x-nav-link :href="route('kondisi.index')" :active="request()->routeIs('kondisi.*')">
-                            Kondisi
-                        </x-nav-link>
-                        <x-nav-link :href="route('status-aset.index')" :active="request()->routeIs('status-aset.*')">
-                            Status Aset
-                        </x-nav-link>
-                        <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
-                            User
-                        </x-nav-link>
-                        <x-nav-link :href="route('log.index')" :active="request()->routeIs('log.index')">
-                            Log Aktivitas
-                        </x-nav-link>
+                    @if (Auth::user()->isAdmin())
+                        @php
+                            $menuMaster = [
+                                'dinas' => 'Dinas', 'bidang' => 'Bidang', 'pegawai' => 'Pegawai', 'lokasi' => 'Lokasi',
+                                'kode-barang' => 'Kode Barang', 'jenisbarang' => 'Jenis Barang', 'sumberbarang' => 'Sumber Barang',
+                                'kondisi' => 'Kondisi', 'status-aset' => 'Status Aset', 'users' => 'User',
+                            ];
+                            $masterAktif = collect(array_keys($menuMaster))->contains(fn ($r) => request()->routeIs($r . '.*'))
+                                || request()->routeIs('log.index');
+                        @endphp
+                        <div class="flex items-center">
+                            <x-dropdown align="left" width="48">
+                                <x-slot name="trigger">
+                                    <button class="inline-flex items-center px-1 pt-1 text-sm font-medium leading-5 focus:outline-none transition {{ $masterAktif ? 'text-white' : 'text-blue-100 hover:text-white' }}">
+                                        Master Data
+                                        <svg class="ms-1 fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                        </svg>
+                                    </button>
+                                </x-slot>
+                                <x-slot name="content">
+                                    @foreach ($menuMaster as $rute => $nama)
+                                        <x-dropdown-link :href="route($rute . '.index')">{{ $nama }}</x-dropdown-link>
+                                    @endforeach
+                                    <x-dropdown-link :href="route('log.index')">Log Aktivitas</x-dropdown-link>
+                                </x-slot>
+                            </x-dropdown>
+                        </div>
                     @endif
                 </div>
             </div>
@@ -116,6 +116,12 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('barang.index')" :active="request()->routeIs('barang.*')">
                 Daftar Aset
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('kendaraan.index')" :active="request()->routeIs('kendaraan.*')">
+                Kendaraan
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('scan.index')" :active="request()->routeIs('scan.*')">
+                Scan Aset
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
                 Laporan

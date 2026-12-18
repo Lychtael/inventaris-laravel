@@ -175,7 +175,15 @@ class ProcessAsetImport implements ShouldQueue
         }
 
         $keterangan = $data['keterangan'];
-        [$statusId, $kib] = $this->tentukanStatus($data['status'], $statusTersediaId, $keterangan);
+        $status = $data['status'];
+
+        // "Sudah Label" / "Belum Label" di kolom Status = penanda label, bukan status aset
+        $sudahLabel = false;
+        if ($status !== null && preg_match('/^(sudah|belum)\s*(di)?label$/i', $status, $m)) {
+            $sudahLabel = strtolower($m[1]) === 'sudah';
+            $status = null;
+        }
+        [$statusId, $kib] = $this->tentukanStatus($status, $statusTersediaId, $keterangan);
 
         $lokasi = Lokasi::cariAtauBuat($data['lokasi']);
         if ($lokasi && ! $lokasi->id_penanggung_jawab && ($pj = Pegawai::cariAtauBuat($data['penanggung_jawab']))) {
@@ -200,6 +208,7 @@ class ProcessAsetImport implements ShouldQueue
             'ukuran' => $data['ukuran'],
             'satuan' => $data['satuan'],
             'keterangan' => $keterangan,
+            'sudah_label' => $sudahLabel,
             'tahun_pembelian' => $data['tahun_pembelian'],
             'harga' => $data['harga_satuan'],
         ];

@@ -36,6 +36,7 @@
                                 <tr>
                                     <th>No</th>
                                     <th>Nama Dinas</th>
+                                    <th>Kode Lokasi</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>
@@ -44,6 +45,7 @@
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
                                     <td>{{ $item->nama_dinas }}</td>
+                                    <td>{{ $item->kode_lokasi ?? '-' }}</td>
                                     <td>
                                         <a href="{{ route('dinas.edit', $item->id) }}" class="btn btn-sm btn-warning">Edit</a>
                                         <form action="{{ route('dinas.destroy', $item->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin hapus? Dinas yang masih memiliki Bidang tidak dapat dihapus.');">
@@ -55,7 +57,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="3" class="text-center">Belum ada data dinas.</td>
+                                    <td colspan="4" class="text-center">Belum ada data dinas.</td>
                                 </tr>
                                 @endforelse
                             </tbody>
