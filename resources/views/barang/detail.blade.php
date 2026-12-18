@@ -15,15 +15,28 @@
                         </div>
                         <div class="card-body">
                             <h5 class="card-title">{{ $barang->nama_barang }}</h5>
+                            <table class="table table-sm table-borderless w-auto mb-3">
+                                <tr><th class="pe-4">Kode Barang</th><td>{{ $barang->kode_barang ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Register</th><td>{{ $barang->register ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Klasifikasi</th><td>{{ $barang->nama_kib ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Dinas / Bidang</th><td>{{ $barang->dinas->nama_dinas ?? '-' }} / {{ $barang->bidang->nama_bidang ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Lokasi</th><td>{{ $barang->lokasi->nama_lokasi ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Pengguna</th><td>{{ $barang->pengguna ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Merk / Type</th><td>{{ $barang->merk_type ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">No. Sertifikat/Pabrik/Rangka/Mesin</th><td>{{ $barang->nomor_spek ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Bahan / Ukuran</th><td>{{ $barang->bahan ?? '-' }} / {{ $barang->ukuran ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Satuan</th><td>{{ $barang->satuan ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Tahun Pembelian</th><td>{{ $barang->tahun_pembelian ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Harga Satuan</th><td>Rp {{ number_format($barang->harga ?? 0, 0, ',', '.') }}</td></tr>
+                                <tr><th class="pe-4">Kondisi</th><td>{{ $barang->kondisi->nama_kondisi ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Status</th><td>{{ $barang->statusAset->nama_status ?? '-' }}</td></tr>
+                            </table>
                             <p class="card-text">
-                                <strong>Kuantitas:</strong> {{ $barang->jumlah }} {{ $barang->satuan }}
-                            </p>
-                            <p class="card-text">
-                                <strong>Jenis Barang:</strong> 
+                                <strong>Jenis Barang:</strong>
                                 <span class="badge bg-info">{{ $barang->jenis->nama_jenis ?? 'Tidak ada' }}</span>
                             </p>
                             <p class="card-text">
-                                <strong>Sumber Barang:</strong> 
+                                <strong>Sumber Barang:</strong>
                                 <span class="badge bg-success">{{ $barang->sumber->nama_sumber ?? 'Tidak ada' }}</span>
                             </p>
                             <p class="card-text">
