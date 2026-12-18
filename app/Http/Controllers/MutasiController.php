@@ -125,6 +125,7 @@ class MutasiController extends Controller
             'id_pengguna' => Auth::id(),
             'aksi' => 'MUTASI',
             'tabel' => 'barang',
+            'id_record' => $barang->id,
             'keterangan' => $pesan,
         ]);
 

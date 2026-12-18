@@ -88,6 +88,10 @@ class Barang extends Model
         });
 
         static::updated(function (Barang $barang) {
+            // Audit trail: setiap perubahan aset dicatat beserta nilai lama/barunya
+            LogAktivitas::catatPerubahan($barang, 'Mengubah data aset: ' . $barang->nama_barang
+                . ' (' . ($barang->kode_barang ?? '-') . ' / ' . ($barang->register ?? '-') . ')');
+
             if ($barang->wasChanged(['id_pengguna', 'id_lokasi'])) {
                 $barang->riwayatPengguna()->whereNull('tanggal_selesai')
                     ->update(['tanggal_selesai' => now()->toDateString()]);

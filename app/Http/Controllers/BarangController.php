@@ -253,6 +253,9 @@ class BarangController extends Controller
             'sensus_aktif' => $sensusAktif,
             'kondisi_list' => $sensusAktif->isNotEmpty() ? Kondisi::orderBy('id')->get() : collect(),
             'lokasi_list' => $sensusAktif->isNotEmpty() ? Lokasi::orderBy('nama_lokasi')->get() : collect(),
+            'riwayat_perubahan' => LogAktivitas::with('pengguna')
+                ->where('tabel', 'barang')->where('id_record', $barang->id)
+                ->latest('dibuat_pada')->latest('id')->limit(20)->get(),
         ]);
     }
 
@@ -326,13 +329,7 @@ class BarangController extends Controller
             }
         });
 
-        // -- LOGGING --
-        LogAktivitas::create([
-            'id_pengguna' => Auth::id(),
-            'aksi' => 'UBAH',
-            'tabel' => 'barang',
-            'keterangan' => 'Mengubah data aset: ' . $barang->nama_barang . ' (Reg: ' . $barang->register . ')'
-        ]);
+        // Log perubahan (nilai lama/baru) dicatat otomatis oleh event model Barang
 
         return redirect()->route('barang.index')
                          ->with('success', 'Data Aset berhasil diubah.');
@@ -358,6 +355,7 @@ class BarangController extends Controller
                 'id_pengguna' => Auth::id(),
                 'aksi' => 'HAPUS',
                 'tabel' => 'barang',
+                'id_record' => $barang->id,
                 'keterangan' => 'Menghapus aset: ' . $namaBarang
             ]);
 

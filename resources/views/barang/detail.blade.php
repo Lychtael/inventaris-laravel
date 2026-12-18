@@ -155,6 +155,27 @@
                                 </tbody>
                             </table>
 
+                            <h6 class="mt-4">Riwayat Perubahan Data</h6>
+                            @if ($riwayat_perubahan->isEmpty())
+                                <p class="text-muted small">Belum ada perubahan tercatat.</p>
+                            @else
+                                <table class="table table-sm table-bordered">
+                                    <thead><tr><th>Waktu</th><th>User</th><th>Keterangan</th></tr></thead>
+                                    <tbody>
+                                        @foreach ($riwayat_perubahan as $l)
+                                            <tr>
+                                                <td class="text-nowrap">{{ $l->dibuat_pada->format('d/m/Y H:i') }}</td>
+                                                <td>{{ $l->pengguna->name ?? '-' }}</td>
+                                                <td>{{ $l->aksi }}: {{ $l->keterangan }} @include('log._perubahan')</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                                @if (auth()->user()->isAdmin())
+                                    <a class="small" href="{{ route('log.index', ['tabel' => 'barang', 'id_record' => $barang->id]) }}">Lihat semua di Log Aktivitas</a>
+                                @endif
+                            @endif
+
                             <div class="d-flex flex-wrap gap-2 mt-3">
                                 <a href="{{ route('barang.index') }}" class="btn btn-secondary">Kembali ke Daftar</a>
                                 <a href="{{ route('barang.edit', $barang) }}" class="btn btn-warning">Ubah</a>
