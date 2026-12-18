@@ -133,7 +133,7 @@
                 <div class="ttd">
                     @foreach ($dok->tandaTangan as $ttd)
                         <div>
-                            <div>{{ $ttd['atas'] }}</div>
+                            <div>{!! e($ttd['atas']) ?: '&nbsp;' !!}</div>
                             <div>{{ $ttd['jabatan'] }}</div>
                             <div class="ruang"></div>
                             <div class="nama">{{ $ttd['nama'] ?? '(..................................)' }}</div>

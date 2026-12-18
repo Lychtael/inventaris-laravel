@@ -3,6 +3,7 @@
 namespace App\Laporan;
 
 use App\Models\Barang;
+use App\Models\Lokasi;
 
 /**
  * Menyusun laporan resmi dari data aset. Setiap metode mengembalikan
@@ -13,6 +14,7 @@ class PenyusunLaporan
     public const JENIS = [
         'buku-inventaris' => 'Buku Inventaris',
         'kib' => 'Kartu Inventaris Barang (KIB A-F)',
+        'kir' => 'Kartu Inventaris Ruangan (KIR)',
     ];
 
     public function __construct(private FilterLaporan $filter)
@@ -25,6 +27,7 @@ class PenyusunLaporan
         return match ($jenis) {
             'buku-inventaris' => [$this->bukuInventaris()],
             'kib' => $this->kib(),
+            'kir' => $this->kir(),
         };
     }
 
@@ -92,6 +95,75 @@ class PenyusunLaporan
                 tandaTangan: $this->filter->tandaTangan(),
                 namaSheet: 'KIB ' . $kib,
                 catatan: 'Kolom yang belum tercatat di aplikasi dibiarkan kosong untuk dilengkapi.',
+            );
+        }
+
+        return $dokumen;
+    }
+
+    /**
+     * Kartu Inventaris Ruangan: satu kartu per lokasi (semua lokasi yang punya
+     * aset, atau hanya lokasi yang dipilih), ditandatangani juga oleh
+     * penanggung jawab ruangan.
+     *
+     * @return DokumenLaporan[]
+     */
+    public function kir(): array
+    {
+        $barangPerLokasi = $this->filter->queryBarang()
+            ->whereNotNull('id_lokasi')
+            ->orderBy('nama_barang')->orderBy('kode_barang')->orderBy('register')
+            ->get()
+            ->groupBy('id_lokasi');
+
+        $lokasiList = Lokasi::with('penanggungJawab')
+            ->whereIn('id', $this->filter->idLokasi ? [$this->filter->idLokasi] : $barangPerLokasi->keys())
+            ->orderBy('nama_lokasi')
+            ->get();
+
+        $kolomKeadaan = fn (string $kode) => [
+            'grup' => 'Keadaan Barang', 'judul' => match ($kode) {
+                'B' => 'Baik (B)', 'KB' => 'Kurang Baik (KB)', 'RB' => 'Rusak Berat (RB)',
+            },
+            'nilai' => fn (Barang $b) => $b->kondisi?->kode === $kode ? 1 : null,
+            'format' => Tabel::ANGKA, 'lebar' => 8, 'total' => true,
+        ];
+
+        $kolom = [
+            ['judul' => 'No Urut', 'nilai' => fn ($b, $no) => $no, 'format' => Tabel::TENGAH, 'lebar' => 5],
+            ['judul' => 'Nama Barang / Jenis Barang', 'nilai' => fn (Barang $b) => $b->nama_barang, 'lebar' => 26],
+            ['judul' => 'Merk / Model', 'nilai' => fn (Barang $b) => $b->merk_type, 'lebar' => 20],
+            ['judul' => 'No. Seri Pabrik', 'nilai' => fn (Barang $b) => $b->nomor_spek, 'lebar' => 14],
+            ['judul' => 'Ukuran', 'nilai' => fn (Barang $b) => $b->ukuran, 'format' => Tabel::TENGAH, 'lebar' => 9],
+            ['judul' => 'Bahan', 'nilai' => fn (Barang $b) => $b->bahan, 'lebar' => 10],
+            ['judul' => 'Tahun Pembuatan / Pembelian', 'nilai' => fn (Barang $b) => $b->tahun_pembelian, 'format' => Tabel::TENGAH, 'lebar' => 10],
+            ['judul' => 'No. Kode Barang', 'nilai' => fn (Barang $b) => $b->kode_barang, 'lebar' => 20],
+            ['judul' => 'Register', 'nilai' => fn (Barang $b) => $b->register, 'format' => Tabel::TENGAH, 'lebar' => 9],
+            ['judul' => 'Harga Beli / Perolehan (Rp)', 'nilai' => fn (Barang $b) => (float) $b->harga, 'format' => Tabel::UANG, 'lebar' => 17, 'total' => true],
+            $kolomKeadaan('B'),
+            $kolomKeadaan('KB'),
+            $kolomKeadaan('RB'),
+            ['judul' => 'Keterangan Mutasi dll', 'nilai' => fn (Barang $b) => $b->keterangan, 'lebar' => 20],
+        ];
+
+        $dokumen = [];
+        foreach ($lokasiList as $lokasi) {
+            $identitas = $this->filter->identitas();
+            unset($identitas['Lokasi']);
+            $identitas += array_filter([
+                'Ruangan' => $lokasi->nama_lokasi,
+                'Kode Lokasi' => $lokasi->kode_lokasi,
+                'Gedung / Lantai' => trim(implode(' / ', array_filter([$lokasi->gedung, $lokasi->lantai])), ' /'),
+            ], fn ($v) => filled($v));
+
+            $dokumen[] = new DokumenLaporan(
+                judul: 'KARTU INVENTARIS RUANGAN (KIR)',
+                identitas: $identitas,
+                tabel: [Tabel::dariKolom($kolom, $barangPerLokasi->get($lokasi->id, collect()))],
+                tandaTangan: $this->filter->tandaTangan([
+                    $this->filter->penandaTangan('', 'Penanggung Jawab Ruangan', $lokasi->penanggungJawab),
+                ]),
+                namaSheet: $lokasi->nama_lokasi,
             );
         }
 

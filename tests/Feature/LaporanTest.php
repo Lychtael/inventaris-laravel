@@ -81,3 +81,24 @@ test('laporan KIB dengan filter hanya memuat kartu yang dipilih', function () {
         ->assertSee('(KIB) A - TANAH')
         ->assertDontSee('Televisi');
 });
+
+test('KIR dibuat per ruangan dengan penanggung jawab ruangan', function () {
+    $pj = Pegawai::create(['nama' => 'Asep Rochmansyah', 'nip' => '198001012005011001']);
+    $statistik = App\Models\Lokasi::create(['nama_lokasi' => 'STATISTIK - KORPRI', 'id_penanggung_jawab' => $pj->id]);
+    $pantry = App\Models\Lokasi::create(['nama_lokasi' => 'PANTRY - KORPRI']);
+    buatAset(['register' => '1', 'nama_barang' => 'Sofa', 'id_lokasi' => $statistik->id]);
+    buatAset(['register' => '2', 'nama_barang' => 'Dispenser', 'id_lokasi' => $pantry->id]);
+    buatAset(['register' => '3', 'nama_barang' => 'Tanpa Ruangan']);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('laporan.tampil', ['jenis' => 'kir']))
+        ->assertOk()
+        ->assertSeeInOrder(['PANTRY - KORPRI', 'Dispenser', 'STATISTIK - KORPRI', 'Sofa', 'Penanggung Jawab Ruangan', 'Asep Rochmansyah'])
+        ->assertDontSee('Tanpa Ruangan');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('laporan.tampil', ['jenis' => 'kir', 'id_lokasi' => $statistik->id]))
+        ->assertOk()
+        ->assertSee('Sofa')
+        ->assertDontSee('Dispenser');
+});
