@@ -68,6 +68,9 @@ class Barang extends Model
 
     protected static function booted(): void
     {
+        // User dinas hanya melihat aset dinasnya sendiri
+        static::addGlobalScope(new Scopes\BatasDinas('barang.id_dinas'));
+
         // KIB mengikuti golongan kode barang bila bisa dibaca;
         // input manual hanya dipakai kalau kode barang tidak dikenali.
         static::saving(function (Barang $barang) {
@@ -171,7 +174,7 @@ class Barang extends Model
      */
     public static function registerBerikutnya(string $kodeBarang): int
     {
-        $terakhir = static::withTrashed()->where('kode_barang', $kodeBarang)
+        $terakhir = static::withoutGlobalScope(Scopes\BatasDinas::class)->withTrashed()->where('kode_barang', $kodeBarang)
             ->whereNotNull('register')
             ->pluck('register')
             ->filter(fn ($r) => ctype_digit((string) $r))

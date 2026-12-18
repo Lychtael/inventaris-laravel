@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Dinas extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new Scopes\BatasDinas('dinas.id'));
+    }
+
     use HasFactory;
     
     protected $table = 'dinas';

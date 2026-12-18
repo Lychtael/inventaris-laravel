@@ -14,6 +14,7 @@ use App\Models\KodeBarang;
 use App\Models\Pegawai;
 use App\Models\Sensus;
 use App\Models\MutasiBarang;
+use App\Models\Scopes\BatasDinas;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -112,7 +113,7 @@ class BarangController extends Controller
         $daftarRegister = $this->susunDaftarRegister($validated['register'] ?? null, $jumlah, $kode);
 
         if ($kode !== null) {
-            $sudahAda = Barang::withTrashed()->where('kode_barang', $kode)
+            $sudahAda = Barang::withoutGlobalScope(BatasDinas::class)->withTrashed()->where('kode_barang', $kode)
                 ->whereIn('register', array_filter($daftarRegister))
                 ->orderBy('register')
                 ->pluck('register');
@@ -165,10 +166,8 @@ class BarangController extends Controller
      */
     private function aturanValidasi(): array
     {
-        return [
+        return BatasDinas::aturanDinas() + [
             // Grup 1: Relasi (Dropdown)
-            'id_dinas' => 'required|exists:dinas,id',
-            'id_bidang' => 'required|exists:bidang,id',
             'id_jenis' => 'required|exists:jenis_barang,id',
             'id_sumber' => 'required|exists:sumber_barang,id',
             'id_kondisi' => 'required|exists:kondisi,id',
@@ -387,10 +386,8 @@ class BarangController extends Controller
      */
     public function importCsv(Request $request)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(BatasDinas::aturanDinas() + [
             'csv_file' => 'required|file|mimes:csv,txt,xlsx,xls|max:20480',
-            'id_dinas' => 'required|exists:dinas,id',
-            'id_bidang' => 'required|exists:bidang,id',
             'nama_sheet' => 'nullable|string|max:100',
             'uji_coba' => 'nullable|boolean',
         ]);

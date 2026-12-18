@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Imports\PembacaBukuInventaris;
 use App\Models\Barang;
+use App\Models\Scopes\BatasDinas;
 use App\Models\JenisBarang;
 use App\Models\KodeBarang;
 use App\Models\Kondisi;
@@ -228,7 +229,7 @@ class ProcessAsetImport implements ShouldQueue
 
             // Impor ulang file yang sama tidak menggandakan aset
             if ($kode !== null && $register !== null
-                && Barang::withTrashed()->where('kode_barang', $kode)->where('register', $register)->exists()) {
+                && Barang::withoutGlobalScope(BatasDinas::class)->withTrashed()->where('kode_barang', $kode)->where('register', $register)->exists()) {
                 $dilewati++;
                 continue;
             }

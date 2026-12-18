@@ -8,6 +8,11 @@ use Illuminate\Support\Carbon;
 
 class Kendaraan extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope('dinas', Scopes\BatasDinas::lewatBarang());
+    }
+
     protected $table = 'kendaraan';
 
     /** STNK dianggap "segera jatuh tempo" bila berakhir dalam sekian hari. */

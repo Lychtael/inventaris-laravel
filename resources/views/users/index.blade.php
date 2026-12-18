@@ -38,6 +38,7 @@
                                     <th>Nama</th>
                                     <th>Email</th>
                                     <th>Peran</th>
+                                    <th>Dinas</th>
                                     <th>Status</th>
                                     <th>Aksi</th>
                                 </tr>
@@ -49,6 +50,7 @@
                                     <td>{{ $item->name }} @if ($item->is(auth()->user())) <small>(Anda)</small> @endif</td>
                                     <td>{{ $item->email }}</td>
                                     <td>{{ $item->peran->nama_peran ?? '-' }}</td>
+                                    <td>{{ $item->isAdmin() ? 'Semua' : ($item->dinas->nama_dinas ?? 'Semua') }}</td>
                                     <td>
                                         <span class="badge {{ $item->aktif ? 'bg-success' : 'bg-secondary' }}">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</span>
                                     </td>
@@ -65,7 +67,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="6" class="text-center">Belum ada user.</td>
+                                    <td colspan="7" class="text-center">Belum ada user.</td>
                                 </tr>
                                 @endforelse
                             </tbody>

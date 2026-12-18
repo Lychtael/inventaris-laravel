@@ -32,6 +32,19 @@
             @error('id_peran') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
     </div>
+    <div class="col-md-6">
+        <div class="mb-3">
+            <label for="id_dinas" class="form-label">Dinas</label>
+            <select class="form-select @error('id_dinas') is-invalid @enderror" id="id_dinas" name="id_dinas">
+                <option value="">Semua dinas</option>
+                @foreach ($dinas as $item)
+                    <option value="{{ $item->id }}" @selected(old('id_dinas', $user?->id_dinas) == $item->id)>{{ $item->nama_dinas }}</option>
+                @endforeach
+            </select>
+            <div class="form-text">Untuk peran selain Administrator: user hanya melihat dan mengelola aset dinas ini.</div>
+            @error('id_dinas') <div class="invalid-feedback">{{ $message }}</div> @enderror
+        </div>
+    </div>
     @if ($user)
         <div class="col-md-6">
             <div class="mb-3">

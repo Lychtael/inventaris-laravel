@@ -4,6 +4,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 class Peminjaman extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope('dinas', Scopes\BatasDinas::lewatBarang());
+    }
+
     use HasFactory;
     protected $table = 'peminjaman';
     public $timestamps = true; // Sesuai migrasi baru

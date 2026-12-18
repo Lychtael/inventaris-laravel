@@ -2,6 +2,7 @@
 
 namespace App\Laporan;
 
+use App\Models\Scopes\BatasDinas;
 use App\Models\Barang;
 use App\Models\Bidang;
 use App\Models\Dinas;
@@ -35,9 +36,7 @@ class FilterLaporan
 
     public static function aturanValidasi(): array
     {
-        return [
-            'id_dinas' => 'nullable|exists:dinas,id',
-            'id_bidang' => 'nullable|exists:bidang,id',
+        return BatasDinas::aturanDinas('nullable') + [
             'id_lokasi' => 'nullable|exists:lokasi,id',
             'kib' => 'nullable|in:' . implode(',', array_keys(Barang::DAFTAR_KIB)),
             'tahun_dari' => 'nullable|integer|min:1900|max:2100',
@@ -60,7 +59,7 @@ class FilterLaporan
         $data = $request->validate(self::aturanValidasi());
 
         $f = new self();
-        $f->idDinas = isset($data['id_dinas']) ? (int) $data['id_dinas'] : null;
+        $f->idDinas = BatasDinas::dinasUser() ?? (isset($data['id_dinas']) ? (int) $data['id_dinas'] : null);
         $f->idBidang = isset($data['id_bidang']) ? (int) $data['id_bidang'] : null;
         $f->idLokasi = isset($data['id_lokasi']) ? (int) $data['id_lokasi'] : null;
         $f->kib = $data['kib'] ?? null;

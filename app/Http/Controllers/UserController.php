@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
+use App\Models\Dinas;
 use App\Models\Peran;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class UserController extends Controller
     public function index()
     {
         return view('users.index', [
-            'users' => User::with('peran')->orderBy('aktif', 'desc')->orderBy('name', 'asc')->get(),
+            'users' => User::with(['peran', 'dinas'])->orderBy('aktif', 'desc')->orderBy('name', 'asc')->get(),
             'judul' => 'Kelola User'
         ]);
     }
@@ -28,6 +29,7 @@ class UserController extends Controller
     {
         return view('users.create', [
             'peran' => Peran::orderBy('id')->get(),
+            'dinas' => Dinas::orderBy('nama_dinas')->get(),
             'judul' => 'Tambah User Baru'
         ]);
     }
@@ -38,6 +40,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:users,email',
             'id_peran' => 'required|exists:peran,id',
+            'id_dinas' => 'nullable|exists:dinas,id',
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
@@ -56,6 +59,7 @@ class UserController extends Controller
         return view('users.edit', [
             'user' => $user,
             'peran' => Peran::orderBy('id')->get(),
+            'dinas' => Dinas::orderBy('nama_dinas')->get(),
             'judul' => 'Edit User'
         ]);
     }
@@ -66,6 +70,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'id_peran' => 'required|exists:peran,id',
+            'id_dinas' => 'nullable|exists:dinas,id',
             'aktif' => 'required|boolean',
             // Kosongkan bila password tidak diganti
             'password' => ['nullable', 'confirmed', Password::defaults()],

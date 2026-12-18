@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Sensus extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new Scopes\BatasDinas('sensus.id_dinas'));
+    }
+
     protected $table = 'sensus';
 
     public const BERJALAN = 'berjalan';

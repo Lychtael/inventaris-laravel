@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Bidang extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new Scopes\BatasDinas('bidang.id_dinas'));
+    }
+
     use HasFactory;
     
     protected $table = 'bidang';

@@ -14,6 +14,7 @@ use App\Models\LogAktivitas;
 use App\Models\Lokasi;
 use App\Models\Pegawai;
 use App\Models\Sensus;
+use App\Models\Scopes\BatasDinas;
 use App\Models\SensusDetail;
 use App\Models\StatusAset;
 use Illuminate\Http\Request;
@@ -45,14 +46,15 @@ class SensusController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $data = $request->validate(BatasDinas::aturanDinas('nullable') + [
             'nama' => 'required|string|max:150',
             'tanggal_mulai' => 'required|date',
-            'id_dinas' => 'nullable|exists:dinas,id',
-            'id_bidang' => 'nullable|exists:bidang,id',
             'id_lokasi' => 'nullable|exists:lokasi,id',
             'catatan' => 'nullable|string|max:2000',
         ]);
+
+        // User dinas selalu menyensus dinasnya sendiri
+        $data['id_dinas'] = BatasDinas::dinasUser() ?? ($data['id_dinas'] ?? null);
 
         $sensus = Sensus::create($data + ['status' => Sensus::BERJALAN, 'id_user' => Auth::id()]);
         $this->catatLog('CREATE', "Memulai sensus \"{$sensus->nama}\" ({$sensus->cakupan}).");

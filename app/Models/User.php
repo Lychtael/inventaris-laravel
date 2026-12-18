@@ -21,6 +21,7 @@ class User extends Authenticatable
         'password',
         'id_peran',
         'aktif',
+        'id_dinas',
     ];
 
     /**
@@ -50,6 +51,20 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return (int) $this->id_peran === self::PERAN_ADMIN;
+    }
+
+    /**
+     * Dinas yang boleh dilihat user ini, atau null bila boleh melihat semua
+     * (admin, atau user yang belum diberi dinas).
+     */
+    public function dinasTerbatas(): ?int
+    {
+        return $this->isAdmin() || ! $this->id_dinas ? null : (int) $this->id_dinas;
+    }
+
+    public function dinas()
+    {
+        return $this->belongsTo(Dinas::class, 'id_dinas');
     }
 
     /**

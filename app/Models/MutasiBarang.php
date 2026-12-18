@@ -6,6 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class MutasiBarang extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope('dinas', Scopes\BatasDinas::lewatBarang());
+    }
+
     protected $table = 'mutasi_barang';
 
     public const PENAMBAHAN = 'penambahan';
