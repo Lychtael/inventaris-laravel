@@ -49,6 +49,16 @@
                                 <tr><th class="pe-4">Satuan</th><td>{{ $barang->satuan ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Tahun Pembelian</th><td>{{ $barang->tahun_pembelian ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Harga Satuan</th><td>Rp {{ number_format($barang->harga ?? 0, 0, ',', '.') }}</td></tr>
+                                <tr>
+                                    <th class="pe-4">Nilai Buku 31-12-{{ now()->year }}</th>
+                                    <td>
+                                        Rp {{ number_format($penyusutan['nilai_buku'], 0, ',', '.') }}
+                                        <small class="text-muted">
+                                            @if ($penyusutan['masa']) (masa manfaat {{ $penyusutan['masa'] }} th, akumulasi Rp {{ number_format($penyusutan['akumulasi'], 0, ',', '.') }}) @endif
+                                            {{ $penyusutan['keterangan'] }}
+                                        </small>
+                                    </td>
+                                </tr>
                                 <tr><th class="pe-4">Kondisi</th><td>{{ $barang->kondisi->label ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Status</th><td>{{ $barang->statusAset->nama_status ?? '-' }}</td></tr>
                                 <tr>

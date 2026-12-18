@@ -33,6 +33,7 @@ class FilterLaporan
     public ?Carbon $tanggalSk;
     public Carbon $periodeDari;
     public Carbon $periodeSampai;
+    public int $tahunPenyusutan;
 
     public static function aturanValidasi(): array
     {
@@ -51,6 +52,7 @@ class FilterLaporan
             'tanggal_sk' => 'nullable|date',
             'periode_dari' => 'nullable|date',
             'periode_sampai' => 'nullable|date|after_or_equal:periode_dari',
+            'tahun_penyusutan' => 'nullable|integer|min:1900|max:2100',
         ];
     }
 
@@ -76,6 +78,7 @@ class FilterLaporan
         // Periode laporan mutasi; bawaan: tahun berjalan
         $f->periodeDari = isset($data['periode_dari']) ? Carbon::parse($data['periode_dari']) : Carbon::today()->startOfYear();
         $f->periodeSampai = isset($data['periode_sampai']) ? Carbon::parse($data['periode_sampai']) : Carbon::today()->endOfYear()->startOfDay();
+        $f->tahunPenyusutan = (int) ($data['tahun_penyusutan'] ?? Carbon::today()->year);
 
         return $f;
     }

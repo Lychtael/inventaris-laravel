@@ -46,7 +46,7 @@
                         @php
                             $menuMaster = [
                                 'dinas' => 'Dinas', 'bidang' => 'Bidang', 'pegawai' => 'Pegawai', 'lokasi' => 'Lokasi',
-                                'kode-barang' => 'Kode Barang', 'jenisbarang' => 'Jenis Barang', 'sumberbarang' => 'Sumber Barang',
+                                'kode-barang' => 'Kode Barang', 'masa-manfaat' => 'Masa Manfaat', 'jenisbarang' => 'Jenis Barang', 'sumberbarang' => 'Sumber Barang',
                                 'kondisi' => 'Kondisi', 'status-aset' => 'Status Aset', 'users' => 'User',
                             ];
                             $masterAktif = collect(array_keys($menuMaster))->contains(fn ($r) => request()->routeIs($r . '.*'))

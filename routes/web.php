@@ -23,6 +23,7 @@ use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SensusController;
 use App\Http\Controllers\MutasiController;
 use App\Http\Controllers\LampiranController;
+use App\Http\Controllers\MasaManfaatController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -123,6 +124,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('pegawai', PegawaiController::class)
             ->except(['show'])
             ->parameters(['pegawai' => 'pegawai']);
+
+        // Masa manfaat per kode barang (penyusutan)
+        Route::get('/masa-manfaat', [MasaManfaatController::class, 'index'])->name('masa-manfaat.index');
+        Route::post('/masa-manfaat', [MasaManfaatController::class, 'store'])->name('masa-manfaat.store');
+        Route::put('/masa-manfaat', [MasaManfaatController::class, 'update'])->name('masa-manfaat.update');
+        Route::delete('/masa-manfaat/{masaManfaat}', [MasaManfaatController::class, 'destroy'])->name('masa-manfaat.destroy');
 
         // Kondisi barang (B / KB / RB)
         Route::resource('kondisi', KondisiController::class)

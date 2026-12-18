@@ -8,6 +8,7 @@ use App\Models\KodeBarang;
 use App\Models\Kondisi;
 use App\Models\Lokasi;
 use App\Models\MutasiBarang;
+use App\Penyusutan\Penyusutan;
 
 /**
  * Menyusun laporan resmi dari data aset. Setiap metode mengembalikan
@@ -22,6 +23,7 @@ class PenyusunLaporan
         'rekap' => 'Rekapitulasi (per KIB, Bidang, Kode Barang)',
         'kendaraan' => 'Daftar Penanggung Jawab Kendaraan',
         'mutasi' => 'Laporan Mutasi Barang',
+        'penyusutan' => 'Daftar Penyusutan Aset Tetap',
     ];
 
     public function __construct(private FilterLaporan $filter)
@@ -38,6 +40,7 @@ class PenyusunLaporan
             'rekap' => [$this->rekap()],
             'kendaraan' => [$this->kendaraan()],
             'mutasi' => [$this->mutasi()],
+            'penyusutan' => [$this->penyusutan()],
         };
     }
 
@@ -458,6 +461,67 @@ class PenyusunLaporan
             tandaTangan: $this->filter->tandaTangan(),
             namaSheet: 'Mutasi',
             catatan: 'Aset data awal tanpa catatan penambahan dihitung dalam saldo awal. Rekap dikelompokkan menurut KIB aset saat ini.',
+        );
+    }
+
+    /**
+     * Daftar penyusutan aset tetap per 31 Desember tahun terpilih:
+     * rekap per KIB lalu rincian per aset (garis lurus, lihat App\Penyusutan).
+     */
+    public function penyusutan(): DokumenLaporan
+    {
+        $tahun = $this->filter->tahunPenyusutan;
+        $hitung = new Penyusutan();
+
+        $baris = $this->filter->queryBarang()
+            ->where(fn ($q) => $q->whereNull('tahun_pembelian')->orWhere('tahun_pembelian', '<=', $tahun))
+            ->orderBy('kib')->orderByRaw('kode_barang IS NULL')->orderBy('kode_barang')->orderBy('register')->orderBy('id')
+            ->get()
+            ->map(fn (Barang $b) => ['b' => $b] + $hitung->hitung($b, $tahun));
+
+        $rekap = $baris->groupBy(fn ($r) => $r['b']->kib ?? '')->sortKeys()->map(fn ($grup, $kib) => [
+            'kib' => (string) $kib,
+            'unit' => $grup->count(),
+            'perolehan' => $grup->sum(fn ($r) => (float) $r['b']->harga),
+            'beban' => $grup->sum('beban'),
+            'akumulasi' => $grup->sum('akumulasi'),
+            'nilai_buku' => $grup->sum('nilai_buku'),
+        ])->values();
+
+        $tabelRekap = Tabel::dariKolom([
+            ['judul' => 'KIB', 'nilai' => fn ($d) => $d['kib'] ?: '-', 'format' => Tabel::TENGAH, 'lebar' => 6],
+            ['judul' => 'Uraian', 'nilai' => fn ($d) => $d['kib'] ? str_replace("KIB {$d['kib']} - ", '', Barang::DAFTAR_KIB[$d['kib']] ?? $d['kib']) : 'Belum diklasifikasi', 'lebar' => 28],
+            ['judul' => 'Jumlah Unit', 'nilai' => fn ($d) => $d['unit'], 'format' => Tabel::ANGKA, 'lebar' => 10, 'total' => true],
+            ['judul' => 'Nilai Perolehan (Rp)', 'nilai' => fn ($d) => $d['perolehan'], 'format' => Tabel::UANG, 'lebar' => 20, 'total' => true],
+            ['judul' => "Beban Penyusutan {$tahun} (Rp)", 'nilai' => fn ($d) => $d['beban'], 'format' => Tabel::UANG, 'lebar' => 20, 'total' => true],
+            ['judul' => 'Akumulasi Penyusutan (Rp)', 'nilai' => fn ($d) => $d['akumulasi'], 'format' => Tabel::UANG, 'lebar' => 20, 'total' => true],
+            ['judul' => 'Nilai Buku (Rp)', 'nilai' => fn ($d) => $d['nilai_buku'], 'format' => Tabel::UANG, 'lebar' => 20, 'total' => true],
+        ], $rekap, 'A. Rekapitulasi per KIB');
+        $tabelRekap->nomorKolom = false;
+
+        $tabelRincian = Tabel::dariKolom([
+            ['judul' => 'No', 'nilai' => fn ($r, $no) => $no, 'format' => Tabel::TENGAH, 'lebar' => 5],
+            ['judul' => 'Kode Barang', 'nilai' => fn ($r) => $r['b']->kode_barang, 'lebar' => 20],
+            ['judul' => 'Register', 'nilai' => fn ($r) => $r['b']->register, 'format' => Tabel::TENGAH, 'lebar' => 9],
+            ['judul' => 'Nama Barang', 'nilai' => fn ($r) => $r['b']->nama_barang, 'lebar' => 26],
+            ['judul' => 'Tahun Perolehan', 'nilai' => fn ($r) => $r['b']->tahun_pembelian, 'format' => Tabel::TENGAH, 'lebar' => 9],
+            ['judul' => 'Nilai Perolehan (Rp)', 'nilai' => fn ($r) => (float) $r['b']->harga, 'format' => Tabel::UANG, 'lebar' => 17, 'total' => true],
+            ['judul' => 'Masa Manfaat (Th)', 'nilai' => fn ($r) => $r['masa'], 'format' => Tabel::TENGAH, 'lebar' => 9],
+            ['judul' => 'Umur (Th)', 'nilai' => fn ($r) => $r['umur'] ?: null, 'format' => Tabel::TENGAH, 'lebar' => 7],
+            ['judul' => "Beban {$tahun} (Rp)", 'nilai' => fn ($r) => $r['beban'], 'format' => Tabel::UANG, 'lebar' => 16, 'total' => true],
+            ['judul' => 'Akumulasi (Rp)', 'nilai' => fn ($r) => $r['akumulasi'], 'format' => Tabel::UANG, 'lebar' => 17, 'total' => true],
+            ['judul' => 'Nilai Buku (Rp)', 'nilai' => fn ($r) => $r['nilai_buku'], 'format' => Tabel::UANG, 'lebar' => 17, 'total' => true],
+            ['judul' => 'Keterangan', 'nilai' => fn ($r) => $r['keterangan'], 'lebar' => 18],
+        ], $baris, 'B. Rincian per Aset');
+
+        return new DokumenLaporan(
+            judul: 'DAFTAR PENYUSUTAN ASET TETAP',
+            identitas: $this->filter->identitas() + ['Posisi' => "31 Desember {$tahun}"],
+            tabel: [$tabelRekap, $tabelRincian],
+            tandaTangan: $this->filter->tandaTangan(),
+            namaSheet: "Penyusutan {$tahun}",
+            catatan: 'Metode garis lurus tanpa nilai residu; tahun perolehan dihitung satu tahun penuh. '
+                . 'Masa manfaat mengikuti master Masa Manfaat per kode barang.',
         );
     }
 

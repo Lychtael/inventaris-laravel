@@ -15,6 +15,7 @@ use App\Models\Pegawai;
 use App\Models\Sensus;
 use App\Models\MutasiBarang;
 use App\Models\Scopes\BatasDinas;
+use App\Penyusutan\Penyusutan;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -253,6 +254,7 @@ class BarangController extends Controller
             'sensus_aktif' => $sensusAktif,
             'kondisi_list' => $sensusAktif->isNotEmpty() ? Kondisi::orderBy('id')->get() : collect(),
             'lokasi_list' => $sensusAktif->isNotEmpty() ? Lokasi::orderBy('nama_lokasi')->get() : collect(),
+            'penyusutan' => (new Penyusutan())->hitung($barang, now()->year),
             'riwayat_perubahan' => LogAktivitas::with('pengguna')
                 ->where('tabel', 'barang')->where('id_record', $barang->id)
                 ->latest('dibuat_pada')->latest('id')->limit(20)->get(),

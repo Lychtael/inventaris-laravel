@@ -13,4 +13,11 @@ return [
 
     // Tempat penandatanganan, mis. "Soreang, 8 Juli 2024"
     'tempat_ttd' => env('INVENTARIS_TEMPAT_TTD', 'Soreang'),
+
+    /*
+     * Masa manfaat cadangan per KIB (tahun) untuk aset yang kodenya tidak
+     * cocok dengan master Masa Manfaat, mis. kode lama Permendagri 17/2007.
+     * 0 = tidak disusutkan.
+     */
+    'masa_manfaat_kib' => ['A' => 0, 'B' => 5, 'C' => 50, 'D' => 30, 'E' => 0, 'F' => 0],
 ];
