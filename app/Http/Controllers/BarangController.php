@@ -13,8 +13,10 @@ use App\Models\Lokasi;
 use App\Models\KodeBarang;
 use App\Models\Pegawai;
 use App\Models\Sensus;
+use App\Models\MutasiBarang;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -125,7 +127,12 @@ class BarangController extends Controller
 
         $dibuat = DB::transaction(function () use ($validated, $daftarRegister) {
             return collect($daftarRegister)->map(
-                fn ($register) => Barang::create(['register' => $register] + $validated)
+                function ($register) use ($validated) {
+                    $barang = Barang::create(['register' => $register] + $validated);
+                    MutasiBarang::catat($barang, MutasiBarang::PENAMBAHAN, ['nilai_baru' => $barang->harga ?? 0]);
+
+                    return $barang;
+                }
             );
         });
 
@@ -235,7 +242,7 @@ class BarangController extends Controller
     {
         // Load semua relasi
         $barang->load(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi', 'pengguna', 'referensiKode',
-            'riwayatPengguna.pegawai', 'riwayatPengguna.lokasi']);
+            'riwayatPengguna.pegawai', 'riwayatPengguna.lokasi', 'mutasi.user']);
         // Sensus yang sedang berjalan dan mencakup aset ini: bisa langsung dicatat dari sini (alur scan QR)
         $sensusAktif = Sensus::where('status', Sensus::BERJALAN)->get()
             ->filter(fn (Sensus $s) => $s->mencakup($barang))
@@ -298,7 +305,27 @@ class BarangController extends Controller
             'register.unique' => 'Register ini sudah dipakai aset lain dengan kode barang yang sama.',
         ]);
 
-        $barang->update($validated);
+        $lama = $barang->only(['kode_barang', 'register', 'kib', 'harga']);
+        DB::transaction(function () use ($barang, $validated, $lama) {
+            $barang->update($validated);
+
+            // Perubahan kode barang dan harga lewat form tercatat sebagai mutasi
+            // (tanpa nomor SK; untuk yang ber-SK gunakan menu Mutasi di halaman aset)
+            if ($barang->wasChanged('kode_barang')) {
+                MutasiBarang::catat($barang, MutasiBarang::REKLASIFIKASI, [
+                    'data_lama' => Arr::only($lama, ['kode_barang', 'register', 'kib']),
+                    'data_baru' => $barang->only(['kode_barang', 'register', 'kib']),
+                    'keterangan' => 'Diubah lewat form aset',
+                ]);
+            }
+            if ($barang->wasChanged('harga')) {
+                MutasiBarang::catat($barang, MutasiBarang::KOREKSI_NILAI, [
+                    'nilai_lama' => $lama['harga'] ?? 0,
+                    'nilai_baru' => $barang->harga ?? 0,
+                    'keterangan' => 'Diubah lewat form aset',
+                ]);
+            }
+        });
 
         // -- LOGGING --
         LogAktivitas::create([

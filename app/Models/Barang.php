@@ -256,6 +256,10 @@ class Barang extends Model
 
     // === RELASI HAS MANY ===
 
+    public function mutasi() {
+        return $this->hasMany(MutasiBarang::class, 'id_barang');
+    }
+
     public function peminjaman() {
         return $this->hasMany(Peminjaman::class, 'id_barang');
     }

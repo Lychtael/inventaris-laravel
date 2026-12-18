@@ -21,6 +21,7 @@ use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\LabelController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SensusController;
+use App\Http\Controllers\MutasiController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -69,6 +70,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/sensus/{sensus}/selesai', [SensusController::class, 'selesai'])->name('sensus.selesai');
     Route::post('/sensus/{sensus}/terapkan', [SensusController::class, 'terapkan'])->name('sensus.terapkan');
     Route::get('/sensus/{sensus}/berita-acara', [SensusController::class, 'beritaAcara'])->name('sensus.beritaAcara');
+
+    // Mutasi aset (penghapusan ber-SK, reklasifikasi, koreksi nilai)
+    Route::get('/mutasi', [MutasiController::class, 'index'])->name('mutasi.index');
+    Route::get('/barang/{barang}/mutasi', [MutasiController::class, 'create'])->name('mutasi.create');
+    Route::post('/barang/{barang}/mutasi', [MutasiController::class, 'store'])->name('mutasi.store');
 
     // Laporan resmi (Buku Inventaris, KIB, KIR, rekap)
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');

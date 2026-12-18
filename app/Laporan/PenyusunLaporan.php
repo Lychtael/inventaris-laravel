@@ -7,6 +7,7 @@ use App\Models\Bidang;
 use App\Models\KodeBarang;
 use App\Models\Kondisi;
 use App\Models\Lokasi;
+use App\Models\MutasiBarang;
 
 /**
  * Menyusun laporan resmi dari data aset. Setiap metode mengembalikan
@@ -20,6 +21,7 @@ class PenyusunLaporan
         'kir' => 'Kartu Inventaris Ruangan (KIR)',
         'rekap' => 'Rekapitulasi (per KIB, Bidang, Kode Barang)',
         'kendaraan' => 'Daftar Penanggung Jawab Kendaraan',
+        'mutasi' => 'Laporan Mutasi Barang',
     ];
 
     public function __construct(private FilterLaporan $filter)
@@ -35,6 +37,7 @@ class PenyusunLaporan
             'kir' => $this->kir(),
             'rekap' => [$this->rekap()],
             'kendaraan' => [$this->kendaraan()],
+            'mutasi' => [$this->mutasi()],
         };
     }
 
@@ -320,6 +323,141 @@ class PenyusunLaporan
             // Lampiran SK ditandatangani kepala SKPD saja
             tandaTangan: [$this->filter->penandaTangan($this->filter->tempatTanggal(), $this->filter->jabatanMengetahui, $this->filter->mengetahui)],
             namaSheet: 'Kendaraan',
+        );
+    }
+
+    /**
+     * Laporan Mutasi Barang per periode: rekap saldo awal, bertambah,
+     * berkurang, koreksi nilai, dan saldo akhir per KIB, plus rincian.
+     *
+     * Aturan saldo:
+     * - aset tanpa catatan penambahan (data awal/impor) dianggap ada sejak awal;
+     * - aset terhapus tanpa catatan penghapusan (salah input) tidak dihitung;
+     * - nilai pada suatu tanggal = harga sekarang dikurangi koreksi sesudah tanggal itu.
+     */
+    public function mutasi(): DokumenLaporan
+    {
+        $dari = $this->filter->periodeDari->copy()->startOfDay();
+        $sampai = $this->filter->periodeSampai->copy()->startOfDay();
+        $sebelum = $dari->copy()->subDay();
+
+        $aset = $this->filter->queryBarang()->withTrashed()->with('mutasi')->get();
+
+        $rekap = [];
+        $penambahan = [];
+        $pengurangan = [];
+        $lainnya = [];
+        foreach ($aset as $barang) {
+            $mutasi = $barang->mutasi;
+            $masuk = $mutasi->firstWhere('jenis', MutasiBarang::PENAMBAHAN)?->tanggal;
+            $hapus = $mutasi->firstWhere('jenis', MutasiBarang::PENGHAPUSAN);
+            if ($barang->trashed() && ! $hapus) {
+                continue;
+            }
+            $keluar = $hapus?->tanggal;
+
+            $adaPada = fn ($t) => (! $masuk || $masuk->lte($t)) && (! $keluar || $keluar->gt($t));
+            $koreksi = $mutasi->where('jenis', MutasiBarang::KOREKSI_NILAI);
+            $nilaiPada = fn ($t) => (float) $barang->harga
+                - $koreksi->filter(fn ($m) => $m->tanggal->gt($t))->sum(fn ($m) => (float) $m->nilai_baru - (float) $m->nilai_lama);
+            $dalamPeriode = fn ($t) => $t && $t->betweenIncluded($dari, $sampai);
+
+            $kib = $barang->kib ?? '';
+            $r = $rekap[$kib] ??= array_fill_keys(['awal_unit', 'awal_nilai', 'tambah_unit', 'tambah_nilai', 'kurang_unit', 'kurang_nilai', 'koreksi', 'akhir_unit', 'akhir_nilai'], 0);
+
+            if ($adaPada($sebelum)) {
+                $r['awal_unit']++;
+                $r['awal_nilai'] += $nilaiPada($sebelum);
+            }
+            if ($adaPada($sampai)) {
+                $r['akhir_unit']++;
+                $r['akhir_nilai'] += $nilaiPada($sampai);
+            }
+            foreach ($mutasi as $m) {
+                if (! $dalamPeriode($m->tanggal)) {
+                    continue;
+                }
+                $m->setRelation('barang', $barang);
+                switch ($m->jenis) {
+                    case MutasiBarang::PENAMBAHAN:
+                        $r['tambah_unit']++;
+                        $r['tambah_nilai'] += (float) $m->nilai_baru;
+                        $penambahan[] = $m;
+                        break;
+                    case MutasiBarang::PENGHAPUSAN:
+                        $r['kurang_unit']++;
+                        $r['kurang_nilai'] += (float) $m->nilai_lama;
+                        $pengurangan[] = $m;
+                        break;
+                    case MutasiBarang::KOREKSI_NILAI:
+                        $r['koreksi'] += (float) $m->nilai_baru - (float) $m->nilai_lama;
+                        $lainnya[] = $m;
+                        break;
+                    default:
+                        $lainnya[] = $m;
+                }
+            }
+            $rekap[$kib] = $r;
+        }
+        ksort($rekap);
+
+        $grupKolom = fn (string $grup, string $unit, string $nilai) => [
+            ['grup' => $grup, 'judul' => 'Unit', 'nilai' => fn ($d) => $d[$unit], 'format' => Tabel::ANGKA, 'lebar' => 8, 'total' => true],
+            ['grup' => $grup, 'judul' => 'Nilai (Rp)', 'nilai' => fn ($d) => $d[$nilai], 'format' => Tabel::UANG, 'lebar' => 18, 'total' => true],
+        ];
+        $tabelRekap = Tabel::dariKolom(array_merge(
+            [
+                ['judul' => 'KIB', 'nilai' => fn ($d) => $d['kib'] ?: '-', 'format' => Tabel::TENGAH, 'lebar' => 6],
+                ['judul' => 'Uraian', 'nilai' => fn ($d) => $d['kib'] ? str_replace("KIB {$d['kib']} - ", '', Barang::DAFTAR_KIB[$d['kib']] ?? $d['kib']) : 'Belum diklasifikasi', 'lebar' => 26],
+            ],
+            $grupKolom('Saldo Awal', 'awal_unit', 'awal_nilai'),
+            $grupKolom('Bertambah', 'tambah_unit', 'tambah_nilai'),
+            $grupKolom('Berkurang', 'kurang_unit', 'kurang_nilai'),
+            [['judul' => 'Koreksi Nilai (Rp)', 'nilai' => fn ($d) => $d['koreksi'], 'format' => Tabel::UANG, 'lebar' => 16, 'total' => true]],
+            $grupKolom('Saldo Akhir', 'akhir_unit', 'akhir_nilai'),
+        ), collect($rekap)->map(fn ($r, $kib) => $r + ['kib' => (string) $kib])->values(), 'A. Rekapitulasi Mutasi per KIB');
+
+        $tanggal = fn (MutasiBarang $m) => $m->tanggal->format('d/m/Y');
+        $kolomAset = [
+            ['judul' => 'Kode Barang', 'nilai' => fn (MutasiBarang $m) => $m->barang?->kode_barang, 'lebar' => 20],
+            ['judul' => 'Register', 'nilai' => fn (MutasiBarang $m) => $m->barang?->register, 'format' => Tabel::TENGAH, 'lebar' => 9],
+            ['judul' => 'Nama Barang', 'nilai' => fn (MutasiBarang $m) => $m->barang?->nama_barang, 'lebar' => 26],
+        ];
+        $no = ['judul' => 'No', 'nilai' => fn ($m, $no) => $no, 'format' => Tabel::TENGAH, 'lebar' => 5];
+        $urut = fn (array $daftar) => collect($daftar)->sortBy(fn ($m) => [$m->tanggal, $m->id])->values();
+
+        $tabel = [
+            $tabelRekap,
+            Tabel::dariKolom(array_merge([$no, ['judul' => 'Tanggal', 'nilai' => $tanggal, 'format' => Tabel::TENGAH, 'lebar' => 11]], $kolomAset, [
+                ['judul' => 'Merk / Type', 'nilai' => fn (MutasiBarang $m) => $m->barang?->merk_type, 'lebar' => 18],
+                ['judul' => 'Tahun', 'nilai' => fn (MutasiBarang $m) => $m->barang?->tahun_pembelian, 'format' => Tabel::TENGAH, 'lebar' => 7],
+                ['judul' => 'Nilai (Rp)', 'nilai' => fn (MutasiBarang $m) => (float) $m->nilai_baru, 'format' => Tabel::UANG, 'lebar' => 17, 'total' => true],
+                ['judul' => 'Keterangan', 'nilai' => fn (MutasiBarang $m) => $m->nomor_dokumen ?: $m->keterangan, 'lebar' => 20],
+            ]), $urut($penambahan), 'B. Daftar Penambahan'),
+            Tabel::dariKolom(array_merge([$no, ['judul' => 'Tanggal SK', 'nilai' => $tanggal, 'format' => Tabel::TENGAH, 'lebar' => 11],
+                ['judul' => 'Nomor SK', 'nilai' => fn (MutasiBarang $m) => $m->nomor_dokumen, 'lebar' => 18]], $kolomAset, [
+                ['judul' => 'Alasan', 'nilai' => fn (MutasiBarang $m) => $m->alasan, 'lebar' => 20],
+                ['judul' => 'Nilai (Rp)', 'nilai' => fn (MutasiBarang $m) => (float) $m->nilai_lama, 'format' => Tabel::UANG, 'lebar' => 17, 'total' => true],
+            ]), $urut($pengurangan), 'C. Daftar Pengurangan (Penghapusan)'),
+            Tabel::dariKolom(array_merge([$no, ['judul' => 'Tanggal', 'nilai' => $tanggal, 'format' => Tabel::TENGAH, 'lebar' => 11],
+                ['judul' => 'Jenis', 'nilai' => fn (MutasiBarang $m) => $m->nama_jenis, 'lebar' => 13]], $kolomAset, [
+                ['judul' => 'Perubahan', 'nilai' => fn (MutasiBarang $m) => $m->uraian, 'lebar' => 34],
+                ['judul' => 'No. Dokumen', 'nilai' => fn (MutasiBarang $m) => $m->nomor_dokumen, 'lebar' => 16],
+            ]), $urut($lainnya), 'D. Reklasifikasi dan Koreksi Nilai'),
+        ];
+        foreach ($tabel as $t) {
+            $t->nomorKolom = false;
+        }
+
+        $periode = $dari->locale('id')->translatedFormat('j F Y') . ' s/d ' . $sampai->locale('id')->translatedFormat('j F Y');
+
+        return new DokumenLaporan(
+            judul: 'LAPORAN MUTASI BARANG',
+            identitas: $this->filter->identitas() + ['Periode' => $periode],
+            tabel: $tabel,
+            tandaTangan: $this->filter->tandaTangan(),
+            namaSheet: 'Mutasi',
+            catatan: 'Aset data awal tanpa catatan penambahan dihitung dalam saldo awal. Rekap dikelompokkan menurut KIB aset saat ini.',
         );
     }
 

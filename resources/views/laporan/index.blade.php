@@ -60,7 +60,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-4 mb-3" data-untuk="buku-inventaris kib rekap">
+                            <div class="col-md-4 mb-3" data-untuk="buku-inventaris kib rekap mutasi">
                                 <label for="kib" class="form-label">KIB</label>
                                 <select class="form-select" id="kib" name="kib">
                                     <option value="">Semua</option>
@@ -117,6 +117,16 @@
                                     <option value="F4">F4 / Folio (lanskap)</option>
                                     <option value="A4">A4 (lanskap)</option>
                                 </select>
+                            </div>
+                        </div>
+                        <div class="row" data-untuk="mutasi">
+                            <div class="col-md-3 mb-3">
+                                <label for="periode_dari" class="form-label">Periode Mutasi Dari</label>
+                                <input type="date" class="form-control" id="periode_dari" name="periode_dari" value="{{ now()->startOfYear()->toDateString() }}">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="periode_sampai" class="form-label">Sampai</label>
+                                <input type="date" class="form-control" id="periode_sampai" name="periode_sampai" value="{{ now()->endOfYear()->toDateString() }}">
                             </div>
                         </div>
                         <div class="row" data-untuk="kendaraan">

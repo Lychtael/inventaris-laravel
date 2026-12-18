@@ -30,6 +30,8 @@ class FilterLaporan
     public string $jabatanPengurus;
     public ?string $nomorSk;
     public ?Carbon $tanggalSk;
+    public Carbon $periodeDari;
+    public Carbon $periodeSampai;
 
     public static function aturanValidasi(): array
     {
@@ -48,6 +50,8 @@ class FilterLaporan
             'jabatan_pengurus' => 'nullable|string|max:150',
             'nomor_sk' => 'nullable|string|max:100',
             'tanggal_sk' => 'nullable|date',
+            'periode_dari' => 'nullable|date',
+            'periode_sampai' => 'nullable|date|after_or_equal:periode_dari',
         ];
     }
 
@@ -70,6 +74,9 @@ class FilterLaporan
         $f->jabatanPengurus = $data['jabatan_pengurus'] ?? 'Pengurus Barang Pengguna';
         $f->nomorSk = $data['nomor_sk'] ?? null;
         $f->tanggalSk = isset($data['tanggal_sk']) ? Carbon::parse($data['tanggal_sk']) : null;
+        // Periode laporan mutasi; bawaan: tahun berjalan
+        $f->periodeDari = isset($data['periode_dari']) ? Carbon::parse($data['periode_dari']) : Carbon::today()->startOfYear();
+        $f->periodeSampai = isset($data['periode_sampai']) ? Carbon::parse($data['periode_sampai']) : Carbon::today()->endOfYear()->startOfDay();
 
         return $f;
     }

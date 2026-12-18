@@ -135,7 +135,34 @@
                                 </tbody>
                             </table>
 
-                            <a href="{{ route('barang.index') }}" class="btn btn-secondary mt-3">Kembali ke Daftar</a>
+                            <h6 class="mt-4">Riwayat Mutasi</h6>
+                            <table class="table table-sm table-bordered w-auto">
+                                <thead>
+                                    <tr><th>Tanggal</th><th>Jenis</th><th>Uraian</th><th>No. SK / Dokumen</th><th>Oleh</th></tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($barang->mutasi->sortByDesc(fn ($m) => [$m->tanggal, $m->id]) as $m)
+                                        <tr>
+                                            <td>{{ $m->tanggal->format('d/m/Y') }}</td>
+                                            <td>{{ $m->nama_jenis }}</td>
+                                            <td>{{ $m->uraian }}</td>
+                                            <td>{{ $m->nomor_dokumen ?? '-' }}</td>
+                                            <td>{{ $m->user->name ?? '-' }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="5" class="text-muted">Belum ada mutasi (aset data awal).</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <a href="{{ route('barang.index') }}" class="btn btn-secondary">Kembali ke Daftar</a>
+                                <a href="{{ route('barang.edit', $barang) }}" class="btn btn-warning">Ubah</a>
+                                <span class="vr mx-1"></span>
+                                <a href="{{ route('mutasi.create', [$barang, 'jenis' => 'reklasifikasi']) }}" class="btn btn-outline-info">Reklasifikasi</a>
+                                <a href="{{ route('mutasi.create', [$barang, 'jenis' => 'koreksi_nilai']) }}" class="btn btn-outline-warning">Koreksi Nilai</a>
+                                <a href="{{ route('mutasi.create', [$barang, 'jenis' => 'penghapusan']) }}" class="btn btn-outline-danger">Penghapusan (SK)</a>
+                            </div>
                         </div>
                     </div>
                 </div>

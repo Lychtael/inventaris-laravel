@@ -15,21 +15,30 @@
                     <x-nav-link :href="route('barang.index')" :active="request()->routeIs('barang.*')">
                         Daftar Aset
                     </x-nav-link>
-                    <x-nav-link :href="route('peminjaman.index')" :active="request()->routeIs('peminjaman.*')">
-                        Data Peminjaman
-                    </x-nav-link>
-                    <x-nav-link :href="route('kendaraan.index')" :active="request()->routeIs('kendaraan.*')">
-                        Kendaraan
-                    </x-nav-link>
-                    <x-nav-link :href="route('label.index')" :active="request()->routeIs('label.*')">
-                        Label
-                    </x-nav-link>
-                    <x-nav-link :href="route('scan.index')" :active="request()->routeIs('scan.*')">
-                        Scan
-                    </x-nav-link>
-                    <x-nav-link :href="route('sensus.index')" :active="request()->routeIs('sensus.*')">
-                        Sensus
-                    </x-nav-link>
+                    @php
+                        $menuKegiatan = [
+                            'peminjaman' => 'Peminjaman', 'kendaraan' => 'Kendaraan', 'sensus' => 'Sensus',
+                            'mutasi' => 'Mutasi', 'label' => 'Cetak Label', 'scan' => 'Scan QR',
+                        ];
+                        $kegiatanAktif = collect(array_keys($menuKegiatan))->contains(fn ($r) => request()->routeIs($r . '.*'));
+                    @endphp
+                    <div class="flex items-center">
+                        <x-dropdown align="left" width="48">
+                            <x-slot name="trigger">
+                                <button class="inline-flex items-center px-1 pt-1 text-sm font-medium leading-5 focus:outline-none transition {{ $kegiatanAktif ? 'text-white' : 'text-blue-100 hover:text-white' }}">
+                                    Kegiatan
+                                    <svg class="ms-1 fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </x-slot>
+                            <x-slot name="content">
+                                @foreach ($menuKegiatan as $rute => $nama)
+                                    <x-dropdown-link :href="route($rute . '.index')">{{ $nama }}</x-dropdown-link>
+                                @endforeach
+                            </x-slot>
+                        </x-dropdown>
+                    </div>
                     <x-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
                         Laporan
                     </x-nav-link>
@@ -125,6 +134,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('scan.index')" :active="request()->routeIs('scan.*')">
                 Scan Aset
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('mutasi.index')" :active="request()->routeIs('mutasi.*')">
+                Mutasi
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('sensus.index')" :active="request()->routeIs('sensus.*')">
                 Sensus
