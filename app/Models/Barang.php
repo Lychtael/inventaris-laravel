@@ -70,4 +70,10 @@ class Barang extends Model
     public function statusAset() {
         return $this->belongsTo(StatusAset::class, 'id_status_aset');
     }
+
+    // === RELASI HAS MANY ===
+
+    public function peminjaman() {
+        return $this->hasMany(Peminjaman::class, 'id_barang');
+    }
 }
