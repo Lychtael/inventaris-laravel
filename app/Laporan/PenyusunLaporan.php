@@ -3,6 +3,9 @@
 namespace App\Laporan;
 
 use App\Models\Barang;
+use App\Models\Bidang;
+use App\Models\KodeBarang;
+use App\Models\Kondisi;
 use App\Models\Lokasi;
 
 /**
@@ -15,6 +18,7 @@ class PenyusunLaporan
         'buku-inventaris' => 'Buku Inventaris',
         'kib' => 'Kartu Inventaris Barang (KIB A-F)',
         'kir' => 'Kartu Inventaris Ruangan (KIR)',
+        'rekap' => 'Rekapitulasi (per KIB, Bidang, Kode Barang)',
     ];
 
     public function __construct(private FilterLaporan $filter)
@@ -28,6 +32,7 @@ class PenyusunLaporan
             'buku-inventaris' => [$this->bukuInventaris()],
             'kib' => $this->kib(),
             'kir' => $this->kir(),
+            'rekap' => [$this->rekap()],
         };
     }
 
@@ -168,6 +173,92 @@ class PenyusunLaporan
         }
 
         return $dokumen;
+    }
+
+    /**
+     * Rekapitulasi jumlah unit dan nilai: per KIB, per bidang, dan per kode
+     * barang, dengan sebaran kondisi B/KB/RB. Dihitung dengan agregasi SQL.
+     */
+    public function rekap(): DokumenLaporan
+    {
+        $kondisiList = Kondisi::all()->sortBy(function (Kondisi $k) {
+            $urutan = array_search($k->kode, array_keys(Kondisi::KODE_STANDAR), true);
+
+            return $urutan === false ? 100 + $k->id : $urutan;
+        })->values();
+
+        $perKib = $this->agregat('kib');
+        $perBidang = $this->agregat('id_bidang');
+        $perKode = $this->agregat('kode_barang');
+
+        $namaBidang = Bidang::pluck('nama_bidang', 'id');
+        $uraianKode = KodeBarang::whereIn('kode', $perKode->keys()->filter())->pluck('uraian', 'kode');
+
+        $tabelKib = $this->tabelRekap($kondisiList, 'KIB', $perKib->sortKeys(), fn ($kib) => $kib ?: '-',
+            fn ($kib) => $kib ? str_replace("KIB {$kib} - ", '', Barang::DAFTAR_KIB[$kib] ?? $kib) : 'Belum diklasifikasi',
+            'A. Rekapitulasi per Golongan (KIB)');
+        $tabelBidang = $this->tabelRekap($kondisiList, 'Bidang', $perBidang->sortBy(fn ($v, $id) => $namaBidang[$id] ?? ''),
+            null, fn ($id) => $namaBidang[$id] ?? '(tanpa bidang)', 'B. Rekapitulasi per Bidang');
+        $tabelKode = $this->tabelRekap($kondisiList, 'Kode Barang', $perKode->sortKeys(), fn ($kode) => $kode ?: '-',
+            fn ($kode) => $uraianKode[$kode] ?? $perKode[$kode]['nama'] ?? '-', 'C. Rekapitulasi per Kode Barang');
+
+        return new DokumenLaporan(
+            judul: 'REKAPITULASI BUKU INVENTARIS',
+            identitas: $this->filter->identitas() + ($this->filter->kib ? ['KIB' => Barang::DAFTAR_KIB[$this->filter->kib]] : []),
+            tabel: [$tabelKib, $tabelBidang, $tabelKode],
+            tandaTangan: $this->filter->tandaTangan(),
+            namaSheet: 'Rekapitulasi',
+        );
+    }
+
+    /**
+     * Jumlah unit per kondisi dan total nilai, dikelompokkan menurut satu kolom.
+     *
+     * @return \Illuminate\Support\Collection<string, array{unit: array<int, int>, total: int, nilai: float, nama: ?string}>
+     */
+    private function agregat(string $kolom): \Illuminate\Support\Collection
+    {
+        $baris = $this->filter->queryBarang()
+            ->selectRaw("{$kolom} as grup, id_kondisi, COUNT(*) as unit, COALESCE(SUM(harga), 0) as nilai, MIN(nama_barang) as nama")
+            ->groupBy($kolom, 'id_kondisi')
+            ->toBase()
+            ->get();
+
+        $hasil = collect();
+        foreach ($baris as $b) {
+            $kunci = (string) $b->grup;
+            $data = $hasil->get($kunci, ['unit' => [], 'total' => 0, 'nilai' => 0.0, 'nama' => $b->nama]);
+            $data['unit'][$b->id_kondisi] = ($data['unit'][$b->id_kondisi] ?? 0) + (int) $b->unit;
+            $data['total'] += (int) $b->unit;
+            $data['nilai'] += (float) $b->nilai;
+            $hasil->put($kunci, $data);
+        }
+
+        return $hasil;
+    }
+
+    private function tabelRekap($kondisiList, string $judulGrup, $data, ?callable $kode, callable $uraian, string $judul): Tabel
+    {
+        $kolom = [['judul' => 'No', 'nilai' => fn ($d, $no) => $no, 'format' => Tabel::TENGAH, 'lebar' => 5]];
+        if ($kode) {
+            $kolom[] = ['judul' => $judulGrup, 'nilai' => fn ($d) => $kode($d['kunci']), 'format' => Tabel::TENGAH, 'lebar' => 20];
+        }
+        $kolom[] = ['judul' => $kode ? 'Uraian' : $judulGrup, 'nilai' => fn ($d) => $uraian($d['kunci']), 'lebar' => 34];
+        foreach ($kondisiList as $k) {
+            $kolom[] = [
+                'grup' => 'Jumlah Unit per Kondisi', 'judul' => $k->label,
+                'nilai' => fn ($d) => $d['unit'][$k->id] ?? 0, 'format' => Tabel::ANGKA, 'lebar' => 10, 'total' => true,
+            ];
+        }
+        $kolom[] = ['judul' => 'Jumlah Unit', 'nilai' => fn ($d) => $d['total'], 'format' => Tabel::ANGKA, 'lebar' => 10, 'total' => true];
+        $kolom[] = ['judul' => 'Nilai Perolehan (Rp)', 'nilai' => fn ($d) => $d['nilai'], 'format' => Tabel::UANG, 'lebar' => 20, 'total' => true];
+
+        $baris = $data->map(fn ($d, $kunci) => $d + ['kunci' => $kunci === '' ? null : $kunci])->values();
+
+        $tabel = Tabel::dariKolom($kolom, $baris, $judul);
+        $tabel->nomorKolom = false;
+
+        return $tabel;
     }
 
     /** Kode kondisi (B/KB/RB); kondisi tanpa kode ditampilkan dengan namanya. */

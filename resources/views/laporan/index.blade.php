@@ -145,7 +145,7 @@
                     form.action = jenis.value;
                     const kunci = jenis.selectedOptions[0].dataset.jenis;
                     document.querySelectorAll('[data-untuk]').forEach(el => {
-                        const berlaku = !(el.dataset.untuk === 'kib' && kunci !== 'buku-inventaris' && kunci !== 'kib');
+                        const berlaku = !(el.dataset.untuk === 'kib' && kunci === 'kir');
                         el.style.display = berlaku ? '' : 'none';
                         el.querySelectorAll('select').forEach(s => s.disabled = !berlaku);
                     });

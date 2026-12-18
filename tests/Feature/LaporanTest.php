@@ -102,3 +102,25 @@ test('KIR dibuat per ruangan dengan penanggung jawab ruangan', function () {
         ->assertSee('Sofa')
         ->assertDontSee('Dispenser');
 });
+
+test('rekapitulasi menjumlahkan unit per kondisi dan nilai', function () {
+    $baik = App\Models\Kondisi::where('kode', 'B')->value('id');
+    $rusak = App\Models\Kondisi::where('kode', 'RB')->value('id');
+    buatAset(['register' => '1', 'kode_barang' => '1.3.2.05.002.006.002', 'id_kondisi' => $baik, 'harga' => 1000]);
+    buatAset(['register' => '2', 'kode_barang' => '1.3.2.05.002.006.002', 'id_kondisi' => $rusak, 'harga' => 500]);
+    buatAset(['register' => '1', 'kode_barang' => '1.3.3.01.001.001.001', 'id_kondisi' => $baik, 'harga' => 250000]);
+
+    $dokumen = (new App\Laporan\PenyusunLaporan(
+        App\Laporan\FilterLaporan::dariRequest(new Illuminate\Http\Request())
+    ))->rekap();
+
+    [$perKib] = $dokumen->tabel;
+    $kolomJudul = collect($perKib->header[1])->pluck('teks');
+
+    expect(array_column($perKib->baris, 1))->toBe(['B', 'C'])
+        ->and(end($perKib->total))->toBe(251500.0)
+        ->and($kolomJudul->first())->toBe('Baik (B)')
+        // baris KIB B: 1 Baik, 0 KB, 1 RB, total 2 unit
+        ->and(array_slice($perKib->baris[0], 3, 3))->toBe([1, 0, 1])
+        ->and($perKib->baris[0][count($perKib->baris[0]) - 2])->toBe(2);
+});
