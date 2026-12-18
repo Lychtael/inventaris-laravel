@@ -2,94 +2,94 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Jobs\ProcessAsetImport;
 use App\Models\Barang;
-use App\Models\Peminjaman;
-use App\Models\LogAktivitas;
-use App\Models\Kondisi;
-use App\Models\StatusAset;
-use App\Models\Dinas;
 use App\Models\Bidang;
-use Illuminate\Support\Facades\DB;
+use App\Models\Dinas;
+use App\Models\JenisBarang;
+use App\Models\Kondisi;
+use App\Models\LogAktivitas;
+use App\Models\StatusAset;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    /**
-     * Menampilkan halaman dashboard (LOGIKA ASET BARU - FIX)
-     */
     public function index(Request $request)
     {
         $user = Auth::user();
-        
-        $selectedDinasId = $request->input('id_dinas');
-        $selectedBidangId = $request->input('id_bidang');
+        $selectedDinasId = $user->isAdmin() ? $request->input('id_dinas') : null;
+        $selectedBidangId = $selectedDinasId ? $request->input('id_bidang') : null;
 
-        $asetQuery = Barang::query();
-        $logQuery = LogAktivitas::query();
+        $aset = fn () => Barang::query()
+            ->when($selectedDinasId, fn ($q) => $q->where('id_dinas', $selectedDinasId))
+            ->when($selectedBidangId, fn ($q) => $q->where('id_bidang', $selectedBidangId));
 
-        if ($user->id_peran == 1 && $selectedDinasId) {
-            $asetQuery->where('id_dinas', $selectedDinasId);
-            if ($selectedBidangId) {
-                $asetQuery->where('id_bidang', $selectedBidangId);
-            }
-        } elseif ($user->id_peran != 1) {
-            // (Logika filter user biasa jika diperlukan)
-        }
+        // Ringkasan utama
+        $ringkasan = $aset()->toBase()
+            ->selectRaw('COUNT(*) as unit, COALESCE(SUM(harga), 0) as nilai')
+            ->first();
 
-        // === 1. PERBAIKAN LOGIKA PENGAMBILAN ID ===
-        
-        // Kondisi dikenali dari kode standar (B / KB / RB), bukan variasi nama
-        $kondisiBaikIds = Kondisi::where('kode', 'B')->pluck('id');
-        $kondisiRusakIds = Kondisi::whereIn('kode', ['KB', 'RB'])->pluck('id');
-
-        $statusDipinjamId = StatusAset::where('nama_status', 'Dipinjam')->value('id');
-
-        
-        // === 2. DATA KARTU STATISTIK (FIX) ===
-        
-        // Total Aset (HANYA yang kondisinya "Baik")
-        $totalBarangBaik = (clone $asetQuery)->whereIn('id_kondisi', $kondisiBaikIds)->count();
-
-        // Total Aset yang statusnya "Dipinjam"
-        $totalDipinjam = (clone $asetQuery)->where('id_status_aset', $statusDipinjamId)->count();
-        
-        // Total Aset yang kondisinya "Rusak" (KB + RB)
-        $totalRusak = (clone $asetQuery)->whereIn('id_kondisi', $kondisiRusakIds)->count();
-
-        
-        // === 3. DATA GRAFIK PIE CHART (Tidak berubah, ini sudah benar) ===
-        $dataGrafik = (clone $asetQuery)
+        // Sebaran kondisi berdasarkan kode standar B/KB/RB
+        $perKondisi = $aset()->toBase()
             ->join('kondisi', 'barang.id_kondisi', '=', 'kondisi.id')
-            ->select('kondisi.nama_kondisi', DB::raw('COUNT(barang.id) as total'))
-            ->groupBy('kondisi.nama_kondisi')
+            ->selectRaw('kondisi.kode, kondisi.nama_kondisi, COUNT(*) as unit, COALESCE(SUM(barang.harga), 0) as nilai')
+            ->groupBy('kondisi.kode', 'kondisi.nama_kondisi')
+            ->get()
+            ->sortBy(fn ($k) => ($i = array_search($k->kode, array_keys(Kondisi::KODE_STANDAR), true)) === false ? 99 : $i)
+            ->values();
+        $unitKondisi = fn (string $kode) => (int) ($perKondisi->firstWhere('kode', $kode)->unit ?? 0);
+
+        // Sebaran KIB
+        $perKib = $aset()->toBase()
+            ->selectRaw('kib, COUNT(*) as unit, COALESCE(SUM(harga), 0) as nilai')
+            ->groupBy('kib')
+            ->orderBy('kib')
             ->get();
 
-        $chartLabels = $dataGrafik->pluck('nama_kondisi');
-        $chartData = $dataGrafik->pluck('total');
+        // Perolehan per tahun
+        $perTahun = $aset()->toBase()
+            ->whereNotNull('tahun_pembelian')
+            ->selectRaw('tahun_pembelian as tahun, COUNT(*) as unit, COALESCE(SUM(harga), 0) as nilai')
+            ->groupBy('tahun_pembelian')
+            ->orderBy('tahun_pembelian')
+            ->get();
 
-        
-        // === 4. DATA LOG AKTIVITAS (Tidak berubah) ===
-        $logAktivitas = $logQuery->with('pengguna') 
-                                ->latest('dibuat_pada') 
-                                ->take(5) 
-                                ->get();
-        
-        // === 5. DATA UNTUK FILTER (Tidak berubah) ===
-        $dinasList = Dinas::orderBy('nama_dinas', 'asc')->get();
-        $bidangList = collect(); 
-        if ($selectedDinasId) {
-            $bidangList = Bidang::where('id_dinas', $selectedDinasId)->orderBy('nama_bidang', 'asc')->get();
-        }
+        // Status yang perlu perhatian
+        $idStatus = fn (string $nama) => StatusAset::whereRaw('LOWER(nama_status) = ?', [mb_strtolower($nama)])->value('id');
+        $totalDipinjam = ($id = $idStatus('Dipinjam')) ? $aset()->where('id_status_aset', $id)->count() : 0;
+        $totalHilang = ($id = $idStatus('Hilang')) ? $aset()->where('id_status_aset', $id)->count() : null;
 
-        
-        // === 6. KIRIM SEMUA DATA KE VIEW ===
+        // Kelengkapan data: hal-hal yang masih harus dibereskan pengurus barang
+        $jenisBelumKlasifikasi = JenisBarang::where('nama_jenis', ProcessAsetImport::JENIS_BELUM_DIKLASIFIKASI)->value('id');
+        $kelengkapan = [
+            ['label' => 'Tanpa kode barang', 'jumlah' => $aset()->whereNull('kode_barang')->count()],
+            ['label' => 'Kode barang belum terverifikasi', 'jumlah' => $aset()->whereHas('referensiKode', fn ($q) => $q->where('terverifikasi', false))->count()],
+            ['label' => 'Tanpa lokasi / ruangan', 'jumlah' => $aset()->whereNull('id_lokasi')->count()],
+            ['label' => 'Tanpa KIB', 'jumlah' => $aset()->whereNull('kib')->count()],
+            ['label' => 'Tanpa pengguna', 'jumlah' => $aset()->whereNull('id_pengguna')->count()],
+            ['label' => 'Jenis "' . ProcessAsetImport::JENIS_BELUM_DIKLASIFIKASI . '"', 'jumlah' => $jenisBelumKlasifikasi ? $aset()->where('id_jenis', $jenisBelumKlasifikasi)->count() : 0],
+        ];
+
+        $logAktivitas = LogAktivitas::with('pengguna')->latest('dibuat_pada')->take(5)->get();
+
+        $dinasList = Dinas::orderBy('nama_dinas')->get();
+        $bidangList = $selectedDinasId
+            ? Bidang::where('id_dinas', $selectedDinasId)->orderBy('nama_bidang')->get()
+            : collect();
+
         return view('dashboard', [
-            'totalBarangBaik' => $totalBarangBaik,
+            'totalUnit' => (int) $ringkasan->unit,
+            'totalNilai' => (float) $ringkasan->nilai,
+            'totalBarangBaik' => $unitKondisi('B'),
+            'totalKurangBaik' => $unitKondisi('KB'),
+            'totalRusakBerat' => $unitKondisi('RB'),
             'totalDipinjam' => $totalDipinjam,
-            'totalRusak' => $totalRusak,
-            'chartLabels' => $chartLabels,
-            'chartData' => $chartData,
+            'totalHilang' => $totalHilang,
+            'perKondisi' => $perKondisi,
+            'perKib' => $perKib,
+            'perTahun' => $perTahun,
+            'kelengkapan' => $kelengkapan,
             'logAktivitas' => $logAktivitas,
             'dinasList' => $dinasList,
             'bidangList' => $bidangList,
