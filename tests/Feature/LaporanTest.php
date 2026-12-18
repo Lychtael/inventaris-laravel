@@ -1,0 +1,59 @@
+<?php
+
+use App\Laporan\Tabel;
+use App\Models\Pegawai;
+use App\Models\User;
+
+test('header bertingkat disusun dari grup kolom', function () {
+    $tabel = Tabel::dariKolom([
+        ['grup' => 'NOMOR', 'judul' => 'Urut', 'nilai' => fn ($x, $no) => $no],
+        ['grup' => 'NOMOR', 'judul' => 'Kode', 'nilai' => fn ($x) => $x['kode']],
+        ['judul' => 'Nama', 'nilai' => fn ($x) => $x['nama']],
+        ['grup' => 'JUMLAH', 'judul' => 'Barang', 'nilai' => fn () => 1, 'total' => true],
+        ['grup' => 'JUMLAH', 'judul' => 'Harga', 'nilai' => fn ($x) => $x['harga'], 'total' => true],
+    ], [
+        ['kode' => 'A', 'nama' => 'Meja', 'harga' => 100],
+        ['kode' => 'B', 'nama' => 'Kursi', 'harga' => 50.5],
+    ]);
+
+    expect($tabel->header[0])->toBe([
+        Tabel::sel('NOMOR', 2), Tabel::sel('Nama', 1, 2), Tabel::sel('JUMLAH', 2),
+    ])
+        ->and(array_column($tabel->header[1], 'teks'))->toBe(['Urut', 'Kode', 'Barang', 'Harga'])
+        ->and($tabel->baris[1])->toBe([2, 'B', 'Kursi', 1, 50.5])
+        ->and($tabel->total)->toBe(['JUMLAH', null, null, 2.0, 150.5])
+        ->and($tabel->lebarLabelTotal())->toBe(3);
+});
+
+test('buku inventaris tampil dengan aset, total dan penanda tangan', function () {
+    buatAset(['register' => '1', 'nama_barang' => 'Televisi', 'harga' => 675000]);
+    buatAset(['register' => '2', 'nama_barang' => 'Kulkas', 'harga' => 1000000]);
+    $pengurus = Pegawai::create(['nama' => 'Abuy Sobur', 'nip' => '197108012009011002']);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('laporan.tampil', ['jenis' => 'buku-inventaris', 'id_pengurus' => $pengurus->id, 'tanggal_ttd' => '2024-07-08']))
+        ->assertOk()
+        ->assertSee('BUKU INVENTARIS')
+        ->assertSee('Televisi')
+        ->assertSee('000002')
+        ->assertSee('1.675.000,00')
+        ->assertSee('8 Juli 2024')
+        ->assertSee('197108012009011002');
+});
+
+test('buku inventaris bisa diunduh sebagai excel', function () {
+    buatAset(['register' => '1']);
+
+    $respons = $this->actingAs(User::factory()->create())
+        ->get(route('laporan.tampil', ['jenis' => 'buku-inventaris', 'format' => 'xlsx']));
+
+    $respons->assertOk();
+    expect($respons->headers->get('content-disposition'))->toContain('.xlsx')
+        ->and($respons->streamedContent())->toStartWith('PK'); // file xlsx = arsip zip
+});
+
+test('jenis laporan yang tidak dikenal menghasilkan 404', function () {
+    $this->actingAs(User::factory()->create())
+        ->get('/laporan/tidak-ada')
+        ->assertNotFound();
+});

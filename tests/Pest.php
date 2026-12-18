@@ -41,7 +41,21 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Buat satu aset dengan data master hasil seeder; atribut bisa ditimpa.
+ */
+function buatAset(array $atribut = []): App\Models\Barang
 {
-    // ..
+    $bidang = App\Models\Bidang::first();
+
+    return App\Models\Barang::create($atribut + [
+        'id_dinas' => $bidang->id_dinas,
+        'id_bidang' => $bidang->id,
+        'id_jenis' => App\Models\JenisBarang::first()->id,
+        'id_sumber' => App\Models\SumberBarang::first()->id,
+        'id_kondisi' => App\Models\Kondisi::first()->id,
+        'id_status_aset' => App\Models\StatusAset::where('nama_status', 'Tersedia')->value('id'),
+        'nama_barang' => 'Laptop Uji',
+        'kode_barang' => '1.3.2.10.01.02.001',
+    ]);
 }

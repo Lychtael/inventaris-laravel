@@ -18,6 +18,9 @@
                     <x-nav-link :href="route('peminjaman.index')" :active="request()->routeIs('peminjaman.*')">
                         Data Peminjaman
                     </x-nav-link>
+                    <x-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
+                        Laporan
+                    </x-nav-link>
                     @if (Auth::user()->id_peran == 1)
                         <x-nav-link :href="route('dinas.index')" :active="request()->routeIs('dinas.*')">
                             Dinas
@@ -107,6 +110,12 @@
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('barang.index')" :active="request()->routeIs('barang.*')">
+                Daftar Aset
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
+                Laporan
             </x-responsive-nav-link>
         </div>
 

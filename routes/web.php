@@ -16,6 +16,7 @@ use App\Http\Controllers\StatusAsetController;
 use App\Http\Controllers\KondisiController;
 use App\Http\Controllers\KodeBarangController;
 use App\Http\Controllers\PegawaiController;
+use App\Http\Controllers\LaporanController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -37,6 +38,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/barang/import-csv', [BarangController::class, 'importCsvForm'])->name('barang.importCsvForm');
     Route::post('/barang/import-csv', [BarangController::class, 'importCsv'])->name('barang.importCsv');
     Route::resource('barang', BarangController::class);
+
+    // Laporan resmi (Buku Inventaris, KIB, KIR, rekap)
+    Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    Route::get('/laporan/{jenis}', [LaporanController::class, 'tampil'])->name('laporan.tampil');
 
     // Rute Peminjaman
     Route::get('/peminjaman', [PeminjamanController::class, 'index'])->name('peminjaman.index');

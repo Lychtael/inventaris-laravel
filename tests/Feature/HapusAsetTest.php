@@ -9,22 +9,6 @@ use App\Models\StatusAset;
 use App\Models\SumberBarang;
 use App\Models\User;
 
-function buatAset(array $atribut = []): Barang
-{
-    $bidang = Bidang::first();
-
-    return Barang::create($atribut + [
-        'id_dinas' => $bidang->id_dinas,
-        'id_bidang' => $bidang->id,
-        'id_jenis' => JenisBarang::first()->id,
-        'id_sumber' => SumberBarang::first()->id,
-        'id_kondisi' => Kondisi::first()->id,
-        'id_status_aset' => StatusAset::where('nama_status', 'Tersedia')->value('id'),
-        'nama_barang' => 'Laptop Uji',
-        'kode_barang' => '1.3.2.10.01.02.001',
-    ]);
-}
-
 test('aset yang pernah dipinjam tetap bisa dihapus dan riwayatnya tidak hilang', function () {
     $user = User::factory()->create();
     $aset = buatAset(['register' => '1']);
