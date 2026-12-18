@@ -93,7 +93,7 @@ class StatusAsetController extends Controller
     public function destroy(StatusAset $statusAset)
     {
         // Cek apakah status masih dipakai oleh barang
-        if ($statusAset->barang()->count() > 0) {
+        if ($statusAset->barang()->withTrashed()->count() > 0) {
             return redirect()->route('status-aset.index')
                              ->with('error', 'Gagal: Status ini masih digunakan oleh data aset.');
         }

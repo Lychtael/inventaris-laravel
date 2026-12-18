@@ -96,6 +96,12 @@ class DinasController extends Controller
                              ->with('error', 'Gagal: Dinas ini masih memiliki Bidang. Hapus dulu semua bidang di dalamnya.');
         }
 
+        // Termasuk aset yang sudah dihapus (soft delete) karena masih mengacu ke dinas ini
+        if ($dina->barang()->withTrashed()->count() > 0) {
+            return redirect()->route('dinas.index')
+                             ->with('error', 'Gagal: Dinas ini masih digunakan oleh data aset.');
+        }
+
         $namaDinas = $dina->nama_dinas;
         $dina->delete();
 

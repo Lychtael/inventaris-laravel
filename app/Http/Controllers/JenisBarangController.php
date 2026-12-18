@@ -91,7 +91,7 @@ class JenisBarangController extends Controller
     public function destroy(JenisBarang $jenisBarang)
     {
         // Cek apakah masih dipakai oleh barang
-        if ($jenisBarang->barang()->count() > 0) {
+        if ($jenisBarang->barang()->withTrashed()->count() > 0) {
             return redirect()->route('jenisbarang.index')
                              ->with('error', 'Gagal: Jenis ini masih digunakan oleh data aset.');
         }

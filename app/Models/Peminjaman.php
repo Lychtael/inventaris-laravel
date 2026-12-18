@@ -17,8 +17,9 @@ class Peminjaman extends Model
         'status_pinjam'
     ];
 
+    // Tetap tampilkan aset yang sudah dihapus (soft delete) di riwayat peminjaman
     public function barang() {
-        return $this->belongsTo(Barang::class, 'id_barang');
+        return $this->belongsTo(Barang::class, 'id_barang')->withTrashed();
     }
     public function userPeminjam() {
         return $this->belongsTo(User::class, 'id_user_peminjam');

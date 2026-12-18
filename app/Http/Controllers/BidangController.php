@@ -98,7 +98,7 @@ class BidangController extends Controller
     {
         // Cek apakah bidang masih dipakai oleh barang
         // (Berkat perbaikan model kita, $bidang->barang() sekarang berfungsi)
-        if ($bidang->barang()->count() > 0) {
+        if ($bidang->barang()->withTrashed()->count() > 0) {
             return redirect()->route('bidang.index')
                              ->with('error', 'Gagal: Bidang ini masih digunakan oleh data aset.');
         }

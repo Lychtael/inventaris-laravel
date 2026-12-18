@@ -20,4 +20,12 @@ class Dinas extends Model
     {
         return $this->hasMany(Bidang::class, 'id_dinas');
     }
+
+    /**
+     * Relasi: Satu Dinas memiliki banyak Barang
+     */
+    public function barang()
+    {
+        return $this->hasMany(Barang::class, 'id_dinas');
+    }
 }

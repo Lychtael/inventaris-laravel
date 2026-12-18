@@ -71,7 +71,7 @@ File: resources/views/barang/_tabel_aset.blade.php
         <form action="{{ route('barang.destroy', $brg->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin hapus aset ini?');">
             @csrf
             @method('DELETE')
-            <button typeD="submit" class="btn btn-sm btn-danger">Hapus</button>
+            <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
         </form>
     </td>
 </tr>

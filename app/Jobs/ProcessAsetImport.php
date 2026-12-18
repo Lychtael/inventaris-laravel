@@ -185,7 +185,7 @@ class ProcessAsetImport implements ShouldQueue
 
                     // Impor ulang file yang sama tidak menggandakan aset
                     if ($kode !== null && $registerUnit !== null
-                        && Barang::where('kode_barang', $kode)->where('register', $registerUnit)->exists()) {
+                        && Barang::withTrashed()->where('kode_barang', $kode)->where('register', $registerUnit)->exists()) {
                         $totalDilewati++;
                         continue;
                     }

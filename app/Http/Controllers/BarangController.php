@@ -14,6 +14,7 @@ use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Jobs\ProcessAsetImport; 
@@ -101,7 +102,7 @@ class BarangController extends Controller
         $daftarRegister = $this->susunDaftarRegister($validated['register'] ?? null, $jumlah, $kode);
 
         if ($kode !== null) {
-            $sudahAda = Barang::where('kode_barang', $kode)
+            $sudahAda = Barang::withTrashed()->where('kode_barang', $kode)
                 ->whereIn('register', array_filter($daftarRegister))
                 ->orderBy('register')
                 ->pluck('register');
@@ -310,8 +311,9 @@ class BarangController extends Controller
             return redirect()->route('barang.index')
                              ->with('success', 'Data Aset berhasil dihapus.');
         } catch (\Illuminate\Database\QueryException $e) {
+            Log::error('Gagal menghapus aset', ['id_barang' => $barang->id, 'error' => $e->getMessage()]);
             return redirect()->route('barang.index')
-                             ->with('error', 'Data Aset gagal dihapus. Error: ' . $e->getMessage());
+                             ->with('error', 'Data Aset gagal dihapus. Silakan coba lagi atau hubungi administrator.');
         }
     }
     

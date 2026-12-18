@@ -91,7 +91,7 @@ class SumberBarangController extends Controller
     public function destroy(SumberBarang $sumberBarang)
     {
         // Cek apakah masih dipakai oleh barang
-        if ($sumberBarang->barang()->count() > 0) {
+        if ($sumberBarang->barang()->withTrashed()->count() > 0) {
             return redirect()->route('sumberbarang.index')
                              ->with('error', 'Gagal: Sumber ini masih digunakan oleh data aset.');
         }

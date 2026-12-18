@@ -9,6 +9,8 @@ use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB; // <-- PENTING
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Carbon\Carbon;
 
 class PeminjamanController extends Controller
@@ -64,7 +66,8 @@ class PeminjamanController extends Controller
     {
         // Validasi baru (tanpa 'jumlah_dipinjam')
         $validated = $request->validate([
-            'id_barang' => 'required|exists:barang,id',
+            // Aset yang sudah dihapus (soft delete) tidak boleh dipinjam
+            'id_barang' => ['required', Rule::exists('barang', 'id')->whereNull('deleted_at')],
             'peminjam_eksternal' => 'required|string|max:100', // Kita asumsikan peminjam eksternal
             'tanggal_pinjam' => 'required|date',
             'keterangan' => 'nullable|string',
@@ -112,9 +115,10 @@ class PeminjamanController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Gagal mencatat peminjaman', ['id_barang' => $validated['id_barang'], 'error' => $e->getMessage()]);
             return redirect()->back()
                              ->withInput()
-                             ->with('error', 'Gagal mencatat peminjaman: ' . $e->getMessage());
+                             ->with('error', 'Gagal mencatat peminjaman. Silakan coba lagi atau hubungi administrator.');
         }
     }
 
@@ -158,8 +162,9 @@ class PeminjamanController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Gagal memproses pengembalian', ['id_peminjaman' => $peminjaman->id, 'error' => $e->getMessage()]);
             return redirect()->route('peminjaman.index')
-                             ->with('error', 'Gagal memproses pengembalian: ' . $e->getMessage());
+                             ->with('error', 'Gagal memproses pengembalian. Silakan coba lagi atau hubungi administrator.');
         }
     }
 }
