@@ -42,11 +42,40 @@ class ProcessAsetImport implements ShouldQueue
     }
 
     /**
+     * Baca angka dari sel Excel/CSV.
+     * Sel angka (int/float) dipakai apa adanya; teks dibersihkan dari "Rp"/spasi
+     * dan dibaca dengan format Indonesia (titik = ribuan, koma = desimal).
+     * Contoh: 349200.5 -> 349200.5, "Rp 44.697.600" -> 44697600, "349.200,00" -> 349200.
+     */
+    public static function parseAngka($nilai): float
+    {
+        if (is_int($nilai) || is_float($nilai)) {
+            return (float) $nilai;
+        }
+
+        $teks = str_ireplace(['Rp', ' ', "\u{A0}"], '', trim((string) $nilai));
+        if ($teks === '' || $teks === '-') {
+            return 0.0;
+        }
+
+        // Teks angka biasa tanpa pemisah ribuan, mis. "349200.5" dari CSV
+        if (preg_match('/^-?\d+(\.\d{1,2})?$/', $teks)) {
+            return (float) $teks;
+        }
+
+        $teks = str_replace(['.', ','], ['', '.'], $teks);
+
+        return is_numeric($teks) ? (float) $teks : 0.0;
+    }
+
+    /**
      * Execute the job.
      */
     public function handle(): void
     {
         $fullPath = Storage::path($this->filePath);
+
+        $barisCsvKe = 0;
 
         DB::beginTransaction();
         try {
@@ -90,10 +119,7 @@ class ProcessAsetImport implements ShouldQueue
                 $keadaan_barang = trim($row[11] ?? null); // B/KB/RB
                 $jumlah_str = trim($row[12] ?? 1); 
                 $jumlah = !empty($jumlah_str) ? (int)$jumlah_str : 1; 
-                $harga_str = trim($row[13] ?? 0);
-                $harga_cleaned = str_replace(['Rp', ' ', '.'], '', $harga_str);
-                $harga_cleaned = str_replace(',', '.', $harga_cleaned);
-                $harga = !empty($harga_cleaned) ? (float)$harga_cleaned : 0;
+                $harga = self::parseAngka($row[13] ?? 0); // JUMLAH Harga (total seluruh unit)
                 $keterangan = trim($row[14] ?? null);
                 $lokasi_csv = trim($row[15] ?? null);
                 $pengguna = trim($row[17] ?? null);
@@ -200,7 +226,7 @@ class ProcessAsetImport implements ShouldQueue
                 'id_pengguna' => $this->user->id,
                 'aksi' => 'GAGAL IMPORT',
                 'tabel' => 'barang',
-                'keterangan' => 'Gagal total impor Excel/CSV: ' . $e->getMessage() . ' di baris ' . $e->getLine()
+                'keterangan' => 'Gagal total impor Excel/CSV di baris file ke-' . $barisCsvKe . ': ' . $e->getMessage()
             ]);
         } finally {
             // Hapus file
