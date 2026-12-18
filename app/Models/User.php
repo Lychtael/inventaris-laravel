@@ -19,7 +19,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'id_peran', // <-- INI TAMBAHAN WAJIB
+        'id_peran',
+        'aktif',
     ];
 
     /**
@@ -40,7 +41,16 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'aktif' => 'boolean',
     ];
+
+    /** id_peran untuk Administrator (lihat PeranSeeder). */
+    public const PERAN_ADMIN = 1;
+
+    public function isAdmin(): bool
+    {
+        return (int) $this->id_peran === self::PERAN_ADMIN;
+    }
 
     /**
      * Relasi: Satu User memiliki satu Peran

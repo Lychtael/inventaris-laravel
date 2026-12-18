@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'cek.peran' => \App\Http\Middleware\CekPeran::class,
         ]);
+        // User nonaktif langsung dikeluarkan dari sesi
+        $middleware->web(append: [
+            \App\Http\Middleware\PastikanUserAktif::class,
+        ]);
         // ++ BATAS TAMBAHAN ++
     })
     ->withExceptions(function (Exceptions $exceptions): void {

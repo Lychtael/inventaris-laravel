@@ -11,6 +11,7 @@ use App\Http\Controllers\LogController;
 use App\Http\Controllers\DinasController;
 use App\Http\Controllers\BidangController;
 use App\Http\Controllers\LokasiController;
+use App\Http\Controllers\UserController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -58,6 +59,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Rute Sumber Barang (CRUD Penuh)
         Route::resource('sumberbarang', SumberBarangController::class);
         
+        // Kelola akun (registrasi publik ditutup)
+        Route::resource('users', UserController::class)->except(['show']);
+
         // (Rute StatusAset & Kondisi jika kita mau buat CRUD-nya)
         Route::get('/log', [LogController::class, 'index'])->name('log.index');
 
