@@ -7,6 +7,7 @@ use App\Models\Barang;
 use App\Models\Bidang;
 use App\Models\Dinas;
 use App\Models\JenisBarang;
+use App\Models\Kendaraan;
 use App\Models\Kondisi;
 use App\Models\LogAktivitas;
 use App\Models\StatusAset;
@@ -60,6 +61,13 @@ class DashboardController extends Controller
         $totalDipinjam = ($id = $idStatus('Dipinjam')) ? $aset()->where('id_status_aset', $id)->count() : 0;
         $totalHilang = ($id = $idStatus('Hilang')) ? $aset()->where('id_status_aset', $id)->count() : null;
 
+        // Kendaraan yang STNK-nya sudah lewat atau habis dalam 30 hari
+        $stnkPerluDiperpanjang = Kendaraan::stnkPerluDiperpanjang()
+            ->whereHas('barang', fn ($q) => $q
+                ->when($selectedDinasId, fn ($q) => $q->where('id_dinas', $selectedDinasId))
+                ->when($selectedBidangId, fn ($q) => $q->where('id_bidang', $selectedBidangId)))
+            ->count();
+
         // Kelengkapan data: hal-hal yang masih harus dibereskan pengurus barang
         $jenisBelumKlasifikasi = JenisBarang::where('nama_jenis', ProcessAsetImport::JENIS_BELUM_DIKLASIFIKASI)->value('id');
         $kelengkapan = [
@@ -86,6 +94,7 @@ class DashboardController extends Controller
             'totalRusakBerat' => $unitKondisi('RB'),
             'totalDipinjam' => $totalDipinjam,
             'totalHilang' => $totalHilang,
+            'stnkPerluDiperpanjang' => $stnkPerluDiperpanjang,
             'perKondisi' => $perKondisi,
             'perKib' => $perKib,
             'perTahun' => $perTahun,

@@ -28,6 +28,8 @@ class FilterLaporan
     public string $jabatanMengetahui;
     public ?Pegawai $pengurus;
     public string $jabatanPengurus;
+    public ?string $nomorSk;
+    public ?Carbon $tanggalSk;
 
     public static function aturanValidasi(): array
     {
@@ -44,6 +46,8 @@ class FilterLaporan
             'jabatan_mengetahui' => 'nullable|string|max:150',
             'id_pengurus' => 'nullable|exists:pegawai,id',
             'jabatan_pengurus' => 'nullable|string|max:150',
+            'nomor_sk' => 'nullable|string|max:100',
+            'tanggal_sk' => 'nullable|date',
         ];
     }
 
@@ -64,6 +68,8 @@ class FilterLaporan
         $f->jabatanMengetahui = $data['jabatan_mengetahui'] ?? 'Kepala Dinas';
         $f->pengurus = isset($data['id_pengurus']) ? Pegawai::find($data['id_pengurus']) : null;
         $f->jabatanPengurus = $data['jabatan_pengurus'] ?? 'Pengurus Barang Pengguna';
+        $f->nomorSk = $data['nomor_sk'] ?? null;
+        $f->tanggalSk = isset($data['tanggal_sk']) ? Carbon::parse($data['tanggal_sk']) : null;
 
         return $f;
     }
@@ -72,7 +78,7 @@ class FilterLaporan
     public function queryBarang(): Builder
     {
         return Barang::query()
-            ->with(['kondisi', 'sumber', 'lokasi', 'pengguna', 'statusAset', 'referensiKode'])
+            ->with(['kondisi', 'sumber', 'lokasi', 'pengguna', 'statusAset', 'referensiKode', 'kendaraan'])
             ->when($this->idDinas, fn ($q) => $q->where('id_dinas', $this->idDinas))
             ->when($this->idBidang, fn ($q) => $q->where('id_bidang', $this->idBidang))
             ->when($this->idLokasi, fn ($q) => $q->where('id_lokasi', $this->idLokasi))

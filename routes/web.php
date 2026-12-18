@@ -17,6 +17,7 @@ use App\Http\Controllers\KondisiController;
 use App\Http\Controllers\KodeBarangController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\KendaraanController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -38,6 +39,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/barang/import-csv', [BarangController::class, 'importCsvForm'])->name('barang.importCsvForm');
     Route::post('/barang/import-csv', [BarangController::class, 'importCsv'])->name('barang.importCsv');
     Route::resource('barang', BarangController::class);
+
+    // Kendaraan (data tambahan aset alat angkutan)
+    Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');
+    Route::get('/kendaraan/impor', [KendaraanController::class, 'importForm'])->name('kendaraan.importForm');
+    Route::post('/kendaraan/impor', [KendaraanController::class, 'import'])->name('kendaraan.import');
+    Route::get('/barang/{barang}/kendaraan', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
+    Route::put('/barang/{barang}/kendaraan', [KendaraanController::class, 'update'])->name('kendaraan.update');
+    Route::delete('/barang/{barang}/kendaraan', [KendaraanController::class, 'destroy'])->name('kendaraan.destroy');
 
     // Laporan resmi (Buku Inventaris, KIB, KIR, rekap)
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');

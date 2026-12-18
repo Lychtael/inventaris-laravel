@@ -116,6 +116,9 @@ class Barang extends Model
     /** Register Permendagri: 6 digit dengan nol di depan, urut per kode barang. */
     public const PANJANG_REGISTER = 6;
 
+    /** Awalan kode barang Alat Angkutan (Permendagri 108/2016). */
+    public const KODE_ALAT_ANGKUTAN = '1.3.2.02';
+
     /**
      * Rapikan register: angka murni dipad jadi 6 digit ("124" -> "000124"),
      * nilai kosong atau "-" jadi null, selain itu dibiarkan apa adanya.
@@ -224,6 +227,11 @@ class Barang extends Model
 
     public function pengguna() {
         return $this->belongsTo(Pegawai::class, 'id_pengguna');
+    }
+
+    /** Data kendaraan (nomor polisi, rangka, STNK, ...) untuk aset alat angkutan. */
+    public function kendaraan() {
+        return $this->hasOne(Kendaraan::class, 'id_barang');
     }
 
     // === RELASI HAS MANY ===

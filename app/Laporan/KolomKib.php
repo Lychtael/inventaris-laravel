@@ -6,8 +6,8 @@ use App\Models\Barang;
 
 /**
  * Susunan kolom Kartu Inventaris Barang (KIB) A-F mengikuti format baku
- * Permendagri. Kolom yang datanya belum dicatat di aplikasi (mis. nomor
- * rangka, status tanah, tanggal dokumen) tetap ada tetapi kosong, supaya
+ * Permendagri. Kolom yang datanya belum dicatat di aplikasi (mis. status
+ * tanah, tanggal dokumen) tetap ada tetapi kosong, supaya
  * bentuk kartunya sesuai dan bisa dilengkapi manual setelah dicetak.
  */
 class KolomKib
@@ -56,11 +56,13 @@ class KolomKib
             ['judul' => 'Ukuran / CC', 'nilai' => fn (Barang $b) => $b->ukuran, 'format' => Tabel::TENGAH, 'lebar' => 9],
             self::bahan(),
             self::tahun('Tahun Pembelian'),
-            ['grup' => 'Nomor', 'judul' => 'Pabrik', 'nilai' => fn (Barang $b) => $b->nomor_spek, 'lebar' => 14],
-            ['grup' => 'Nomor', 'judul' => 'Rangka', 'nilai' => fn () => null, 'lebar' => 12],
-            ['grup' => 'Nomor', 'judul' => 'Mesin', 'nilai' => fn () => null, 'lebar' => 12],
-            ['grup' => 'Nomor', 'judul' => 'Polisi', 'nilai' => fn () => null, 'lebar' => 10],
-            ['grup' => 'Nomor', 'judul' => 'BPKB', 'nilai' => fn () => null, 'lebar' => 10],
+            // Untuk kendaraan, nomor diambil dari data kendaraan; kolom Pabrik tetap
+            // memuat nomor_spek untuk aset lain
+            ['grup' => 'Nomor', 'judul' => 'Pabrik', 'nilai' => fn (Barang $b) => $b->kendaraan ? null : $b->nomor_spek, 'lebar' => 14],
+            ['grup' => 'Nomor', 'judul' => 'Rangka', 'nilai' => fn (Barang $b) => $b->kendaraan?->no_rangka, 'lebar' => 18],
+            ['grup' => 'Nomor', 'judul' => 'Mesin', 'nilai' => fn (Barang $b) => $b->kendaraan?->no_mesin, 'lebar' => 14],
+            ['grup' => 'Nomor', 'judul' => 'Polisi', 'nilai' => fn (Barang $b) => $b->kendaraan?->no_polisi, 'lebar' => 11],
+            ['grup' => 'Nomor', 'judul' => 'BPKB', 'nilai' => fn (Barang $b) => $b->kendaraan?->no_bpkb, 'lebar' => 12],
             self::asal(),
             self::harga(),
             self::keterangan(),

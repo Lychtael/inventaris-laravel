@@ -31,6 +31,7 @@
         .catatan { font-style: italic; font-size: 8pt; margin-top: 6px; }
         .ttd { display: flex; justify-content: space-between; margin-top: 18px; break-inside: avoid; page-break-inside: avoid; }
         .ttd > div { text-align: center; min-width: 200px; }
+        .ttd > div:only-child { margin-left: auto; }
         .ttd .ruang { height: 55px; }
         .ttd .nama { font-weight: bold; text-decoration: underline; }
         @media print {

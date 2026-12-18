@@ -103,6 +103,10 @@
                                     <span class="text-danger">Hilang</span><strong>{{ $angka($totalHilang) }}</strong>
                                 </div>
                             @endif
+                            <div class="d-flex justify-content-between">
+                                <span class="{{ $stnkPerluDiperpanjang > 0 ? 'text-danger' : '' }}">STNK lewat / &le; {{ \App\Models\Kendaraan::HARI_PERINGATAN_STNK }} hari</span>
+                                <a href="{{ route('kendaraan.index', ['stnk' => 'perlu']) }}"><strong>{{ $angka($stnkPerluDiperpanjang) }}</strong></a>
+                            </div>
                             <a href="{{ route('laporan.index') }}" class="btn btn-sm btn-outline-primary mt-2">Cetak Laporan</a>
                         </div>
                     </div>

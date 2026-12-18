@@ -246,7 +246,7 @@ class EksporExcel
 
         foreach ($tandaTangan as $i => $ttd) {
             // Bagi lebar dokumen rata; blok pertama di kiri, terakhir di kanan
-            $kolom = $n === 1 ? 1 : (int) round(1 + $i * max(0, $lebar - 3) / ($n - 1));
+            $kolom = $n === 1 ? max(1, $lebar - 3) : (int) round(1 + $i * max(0, $lebar - 3) / ($n - 1));
             $huruf = Coordinate::stringFromColumnIndex(max(1, $kolom));
             $baris = [
                 $r => $ttd['atas'],

@@ -19,6 +19,7 @@ class PenyusunLaporan
         'kib' => 'Kartu Inventaris Barang (KIB A-F)',
         'kir' => 'Kartu Inventaris Ruangan (KIR)',
         'rekap' => 'Rekapitulasi (per KIB, Bidang, Kode Barang)',
+        'kendaraan' => 'Daftar Penanggung Jawab Kendaraan',
     ];
 
     public function __construct(private FilterLaporan $filter)
@@ -33,6 +34,7 @@ class PenyusunLaporan
             'kib' => $this->kib(),
             'kir' => $this->kir(),
             'rekap' => [$this->rekap()],
+            'kendaraan' => [$this->kendaraan()],
         };
     }
 
@@ -259,6 +261,66 @@ class PenyusunLaporan
         $tabel->nomorKolom = false;
 
         return $tabel;
+    }
+
+    /**
+     * Daftar Penanggung Jawab Kendaraan Dinas dan Operasional (lampiran SK),
+     * dikelompokkan per jenis roda seperti format aslinya.
+     */
+    public function kendaraan(): DokumenLaporan
+    {
+        $barang = $this->filter->queryBarang()
+            ->whereHas('kendaraan')
+            ->get()
+            ->sortBy([
+                fn ($a, $b) => ($b->kendaraan->jenis_roda ?? 0) <=> ($a->kendaraan->jenis_roda ?? 0),
+                fn ($a, $b) => $a->kendaraan->id <=> $b->kendaraan->id,
+            ]);
+
+        $kolom = [
+            ['judul' => 'NO', 'nilai' => fn ($b, $no) => $no, 'format' => Tabel::TENGAH, 'lebar' => 5],
+            ['judul' => 'PENANGGUNG JAWAB', 'nilai' => fn (Barang $b) => $b->pengguna?->nama, 'lebar' => 26],
+            ['judul' => 'JABATAN', 'nilai' => fn (Barang $b) => $b->pengguna?->jabatan, 'lebar' => 20],
+        ];
+        $grup = 'KENDARAAN DINAS DAN KENDARAAN OPERASIONAL';
+        foreach ([
+            ['MERK / TYPE', fn (Barang $b) => $b->merk_type, 24, Tabel::TEKS],
+            ['NO POLISI', fn (Barang $b) => $b->kendaraan->no_polisi, 11, Tabel::TENGAH],
+            ['TAHUN PEMBUATAN', fn (Barang $b) => $b->kendaraan->tahun_pembuatan, 9, Tabel::TENGAH],
+            ['WARNA', fn (Barang $b) => $b->kendaraan->warna, 13, Tabel::TEKS],
+            ['ISI SILINDER', fn (Barang $b) => $b->kendaraan->isi_silinder, 9, Tabel::TENGAH],
+            ['NO. RANGKA', fn (Barang $b) => $b->kendaraan->no_rangka, 20, Tabel::TEKS],
+            ['NO. MESIN', fn (Barang $b) => $b->kendaraan->no_mesin, 14, Tabel::TEKS],
+            ['NO. BPKB', fn (Barang $b) => $b->kendaraan->no_bpkb, 12, Tabel::TEKS],
+            ['NO. POLISI LAMA', fn (Barang $b) => $b->kendaraan->no_polisi_lama, 11, Tabel::TENGAH],
+            ['MASA BERLAKU STNK', fn (Barang $b) => $b->kendaraan->masa_berlaku_stnk?->locale('id')->translatedFormat('d F Y'), 14, Tabel::TENGAH],
+            ['KETERANGAN', fn (Barang $b) => $b->kendaraan->peruntukan, 16, Tabel::TEKS],
+        ] as [$judul, $nilai, $lebar, $format]) {
+            $kolom[] = ['grup' => $grup, 'judul' => $judul, 'nilai' => $nilai, 'lebar' => $lebar, 'format' => $format];
+        }
+
+        $namaGrup = [6 => 'RODA 6 ATAU LEBIH', 4 => 'RODA 4 (EMPAT)', 2 => 'RODA 2 (DUA)'];
+        $tabel = $barang->groupBy(fn (Barang $b) => $b->kendaraan->jenis_roda ?? 0)
+            ->map(fn ($daftar, $roda) => Tabel::dariKolom($kolom, $daftar, $namaGrup[$roda] ?? 'LAINNYA'))
+            ->values()
+            ->all();
+
+        $identitas = ['SKPD' => $this->filter->identitas()['SKPD']];
+        if ($this->filter->nomorSk) {
+            $identitas['Nomor SK'] = $this->filter->nomorSk;
+        }
+        if ($this->filter->tanggalSk) {
+            $identitas['Tanggal SK'] = $this->filter->tanggalSk->locale('id')->translatedFormat('j F Y');
+        }
+
+        return new DokumenLaporan(
+            judul: 'DAFTAR PENANGGUNG JAWAB KENDARAAN DINAS DAN KENDARAAN OPERASIONAL',
+            identitas: $identitas,
+            tabel: $tabel ?: [Tabel::dariKolom($kolom, [])],
+            // Lampiran SK ditandatangani kepala SKPD saja
+            tandaTangan: [$this->filter->penandaTangan($this->filter->tempatTanggal(), $this->filter->jabatanMengetahui, $this->filter->mengetahui)],
+            namaSheet: 'Kendaraan',
+        );
     }
 
     /** Kode kondisi (B/KB/RB); kondisi tanpa kode ditampilkan dengan namanya. */

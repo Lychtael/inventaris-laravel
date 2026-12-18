@@ -14,6 +14,9 @@
                             <h3 class="mb-0">Detail Barang</h3>
                         </div>
                         <div class="card-body">
+                            @if (session('success'))
+                                <div class="alert alert-success">{{ session('success') }}</div>
+                            @endif
                             <h5 class="card-title">{{ $barang->nama_barang }}</h5>
                             <table class="table table-sm table-borderless w-auto mb-3">
                                 <tr><th class="pe-4">Kode Barang</th><td>{{ $barang->kode_barang ?? '-' }}@if ($barang->referensiKode) <small class="text-muted">({{ $barang->referensiKode->uraian }})</small>@endif</td></tr>
@@ -56,6 +59,34 @@
                                     @endif
                                 </small>
                             </p>
+                            @if ($barang->kendaraan)
+                                @php($k = $barang->kendaraan)
+                                <h6 class="mt-4">Data Kendaraan</h6>
+                                <table class="table table-sm table-bordered w-auto">
+                                    <tr><th>Jenis</th><td>{{ \App\Models\Kendaraan::DAFTAR_RODA[$k->jenis_roda] ?? '-' }}</td><th>Peruntukan</th><td>{{ $k->peruntukan ?? '-' }}</td></tr>
+                                    <tr><th>No. Polisi</th><td>{{ $k->no_polisi ?? '-' }}</td><th>No. Polisi Lama</th><td>{{ $k->no_polisi_lama ?? '-' }}</td></tr>
+                                    <tr><th>No. Rangka</th><td>{{ $k->no_rangka ?? '-' }}</td><th>No. Mesin</th><td>{{ $k->no_mesin ?? '-' }}</td></tr>
+                                    <tr><th>No. BPKB</th><td>{{ $k->no_bpkb ?? '-' }}</td><th>Isi Silinder</th><td>{{ $k->isi_silinder ?? '-' }}</td></tr>
+                                    <tr><th>Warna</th><td>{{ $k->warna ?? '-' }}</td><th>Tahun Pembuatan</th><td>{{ $k->tahun_pembuatan ?? '-' }}</td></tr>
+                                    <tr>
+                                        <th>Masa Berlaku STNK</th>
+                                        <td colspan="3">
+                                            {{ $k->masa_berlaku_stnk?->locale('id')->translatedFormat('j F Y') ?? '-' }}
+                                            @if ($k->status_stnk === 'lewat') <span class="badge bg-danger">Sudah lewat</span>
+                                            @elseif ($k->status_stnk === 'segera') <span class="badge bg-warning text-dark">Segera habis</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                </table>
+                                <a href="{{ route('kendaraan.edit', $barang) }}" class="btn btn-sm btn-outline-warning">Ubah Data Kendaraan</a>
+                            @elseif (str_starts_with((string) $barang->kode_barang, \App\Models\Barang::KODE_ALAT_ANGKUTAN . '.') || $barang->kib === 'B')
+                                <p class="mt-3">
+                                    <a href="{{ route('kendaraan.edit', $barang) }}" class="btn btn-sm btn-outline-primary">
+                                        {{ str_starts_with((string) $barang->kode_barang, \App\Models\Barang::KODE_ALAT_ANGKUTAN . '.') ? 'Lengkapi Data Kendaraan' : 'Tambah Data Kendaraan' }}
+                                    </a>
+                                </p>
+                            @endif
+
                             <h6 class="mt-4">Riwayat Pengguna & Lokasi</h6>
                             <table class="table table-sm table-bordered w-auto">
                                 <thead>

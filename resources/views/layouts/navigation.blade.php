@@ -18,6 +18,9 @@
                     <x-nav-link :href="route('peminjaman.index')" :active="request()->routeIs('peminjaman.*')">
                         Data Peminjaman
                     </x-nav-link>
+                    <x-nav-link :href="route('kendaraan.index')" :active="request()->routeIs('kendaraan.*')">
+                        Kendaraan
+                    </x-nav-link>
                     <x-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
                         Laporan
                     </x-nav-link>

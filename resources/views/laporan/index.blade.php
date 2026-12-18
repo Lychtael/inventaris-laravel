@@ -25,7 +25,7 @@
                             <div class="col-md-6">
                                 <select class="form-select" id="jenis" required>
                                     @foreach ($jenis_laporan as $kunci => $nama)
-                                        <option value="{{ route('laporan.tampil', $kunci) }}" data-jenis="{{ $kunci }}">{{ $nama }}</option>
+                                        <option value="{{ route('laporan.tampil', $kunci) }}" data-jenis="{{ $kunci }}" @selected(request('jenis') === $kunci)>{{ $nama }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -51,7 +51,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-4 mb-3" data-untuk="lokasi">
+                            <div class="col-md-4 mb-3">
                                 <label for="id_lokasi" class="form-label">Lokasi / Ruangan</label>
                                 <select class="form-select" id="id_lokasi" name="id_lokasi">
                                     <option value="">Semua</option>
@@ -60,7 +60,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-4 mb-3" data-untuk="kib">
+                            <div class="col-md-4 mb-3" data-untuk="buku-inventaris kib rekap">
                                 <label for="kib" class="form-label">KIB</label>
                                 <select class="form-select" id="kib" name="kib">
                                     <option value="">Semua</option>
@@ -119,6 +119,16 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="row" data-untuk="kendaraan">
+                            <div class="col-md-4 mb-3">
+                                <label for="nomor_sk" class="form-label">Nomor SK Penanggung Jawab Kendaraan</label>
+                                <input type="text" class="form-control" id="nomor_sk" name="nomor_sk" placeholder="mis. 028/08-2019">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="tanggal_sk" class="form-label">Tanggal SK</label>
+                                <input type="date" class="form-control" id="tanggal_sk" name="tanggal_sk">
+                            </div>
+                        </div>
                         <p class="text-muted small">Penanda tangan diambil dari master Pegawai. Tempat dan kop diatur lewat <code>INVENTARIS_TEMPAT_TTD</code> dan <code>INVENTARIS_PEMERINTAH</code> di file .env.</p>
 
                         <hr>
@@ -145,9 +155,10 @@
                     form.action = jenis.value;
                     const kunci = jenis.selectedOptions[0].dataset.jenis;
                     document.querySelectorAll('[data-untuk]').forEach(el => {
-                        const berlaku = !(el.dataset.untuk === 'kib' && kunci === 'kir');
+                        // data-untuk = daftar jenis laporan tempat isian itu berlaku
+                        const berlaku = el.dataset.untuk.split(' ').includes(kunci);
                         el.style.display = berlaku ? '' : 'none';
-                        el.querySelectorAll('select').forEach(s => s.disabled = !berlaku);
+                        el.querySelectorAll('select, input').forEach(s => s.disabled = !berlaku);
                     });
                 };
                 jenis.addEventListener('change', terapkanJenis);
