@@ -25,6 +25,9 @@ class ProcessAsetImport implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /** Jenis sementara untuk aset hasil impor (file tidak punya kolom jenis). */
+    public const JENIS_BELUM_DIKLASIFIKASI = 'Belum Diklasifikasi';
+
     protected $filePath;
     protected $user;
     protected $id_dinas;
@@ -82,6 +85,7 @@ class ProcessAsetImport implements ShouldQueue
             // === LOGIKA BARU: BACA DENGAN EXCEL LIBRARY ===
             $rows = Excel::toArray(new \StdClass, $fullPath)[0]; // Ambil sheet pertama [0]
             
+            $jenis_id = null;
             $totalAsetDibuat = 0;
             $totalDilewati = 0; // unit yang (kode_barang, register)-nya sudah ada
             $barisCsvKe = 0; // Index array dimulai dari 0
@@ -142,7 +146,9 @@ class ProcessAsetImport implements ShouldQueue
                 }
 
                 // Cari or create ID master (KECUALI LOKASI)
-                $jenis_id = JenisBarang::firstOrCreate(['nama_jenis' => $nama_barang_dan_jenis])->id; 
+                // File Excel tidak punya kolom jenis; nama barang BUKAN jenis (dulu tiap nama
+                // barang jadi jenis baru). Diklasifikasi ulang manual / lewat kode barang nanti.
+                $jenis_id ??= JenisBarang::firstOrCreate(['nama_jenis' => self::JENIS_BELUM_DIKLASIFIKASI])->id;
                 $sumber_id = SumberBarang::firstOrCreate(['nama_sumber' => $asal_perolehan])->id;
                 $kondisi_id = Kondisi::firstOrCreate(['nama_kondisi' => $keadaan_barang])->id;
                 $status_id = StatusAset::firstOrCreate(['nama_status' => $status_csv])->id;
