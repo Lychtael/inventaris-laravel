@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Jobs\ProcessAsetImport; 
@@ -350,30 +351,32 @@ class BarangController extends Controller
      */
     public function importCsv(Request $request)
     {
-        // 1. Validasi file DAN dropdown
         $validated = $request->validate([
-            'csv_file' => 'required|file|mimes:csv,txt,xlsx,xls',
+            'csv_file' => 'required|file|mimes:csv,txt,xlsx,xls|max:20480',
             'id_dinas' => 'required|exists:dinas,id',
             'id_bidang' => 'required|exists:bidang,id',
+            'nama_sheet' => 'nullable|string|max:100',
+            'uji_coba' => 'nullable|boolean',
         ]);
 
-        // 2. Simpan file ke storage
-        $path = $request->file('csv_file')->store('imports');
+        // Simpan dengan ekstensi aslinya agar pembaca spreadsheet mengenali formatnya
+        $file = $request->file('csv_file');
+        $path = $file->storeAs('imports', Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()));
+        $ujiCoba = $request->boolean('uji_coba');
 
-        // 3. Dapatkan user yang sedang login
-        $user = Auth::user();
-
-        // 4. "Lempar" tugas ini ke background job DENGAN data Dinas/Bidang
         ProcessAsetImport::dispatch(
-            $path, 
-            $user,
-            $validated['id_dinas'],
-            $validated['id_bidang']
-        ); 
+            $path,
+            Auth::user(),
+            (int) $validated['id_dinas'],
+            (int) $validated['id_bidang'],
+            $validated['nama_sheet'] ?? null,
+            $ujiCoba,
+        );
 
-        // 5. Langsung kembalikan ke user tanpa menunggu
         return redirect()->route('barang.index')
-                        ->with('success', 'Import Berhasil. Data sedang diproses di background dan akan segera muncul.');
+                        ->with('success', ($ujiCoba ? 'Uji coba impor' : 'Impor') . ' sedang diproses di background. '
+                            . 'Hasil dan peringatan per baris dicatat di Log Aktivitas (menu admin, aksi '
+                            . ($ujiCoba ? 'UJI IMPORT' : 'IMPORT') . ').');
     }
     /**
      * Mengekspor data aset ke file CSV (LOGIKA ASET BARU DENGAN FILTER).

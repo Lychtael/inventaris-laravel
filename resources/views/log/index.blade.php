@@ -33,7 +33,7 @@
                                     
                                     <td><span class="badge bg-info text-dark">{{ $l->aksi }}</span></td>
                                     <td>{{ $l->tabel }}</td>
-                                    <td>{{ $l->keterangan }}</td>
+                                    <td>{!! nl2br(e($l->keterangan)) !!}</td>
                                 </tr>
                                 @empty
                                 <tr>

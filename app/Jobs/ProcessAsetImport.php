@@ -2,16 +2,16 @@
 
 namespace App\Jobs;
 
-// (Tambahkan semua 'use' statement yang diperlukan di sini)
+use App\Imports\PembacaBukuInventaris;
 use App\Models\Barang;
 use App\Models\JenisBarang;
-use App\Models\SumberBarang;
-use App\Models\Kondisi;
-use App\Models\Lokasi;
 use App\Models\KodeBarang;
+use App\Models\Kondisi;
+use App\Models\LogAktivitas;
+use App\Models\Lokasi;
 use App\Models\Pegawai;
 use App\Models\StatusAset;
-use App\Models\LogAktivitas;
+use App\Models\SumberBarang;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,10 +19,16 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
-use Maatwebsite\Excel\Facades\Excel; // <-- Pakai Maatwebsite/Excel
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use RuntimeException;
 
+/**
+ * Impor aset dari file Buku Inventaris / BI U Sensus (XLS/XLSX/CSV) di background.
+ * Hasil (jumlah dibuat, dilewati, peringatan per baris) dicatat di Log Aktivitas.
+ */
 class ProcessAsetImport implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -30,20 +36,17 @@ class ProcessAsetImport implements ShouldQueue
     /** Jenis sementara untuk aset hasil impor (file tidak punya kolom jenis). */
     public const JENIS_BELUM_DIKLASIFIKASI = 'Belum Diklasifikasi';
 
-    protected $filePath;
-    protected $user;
-    protected $id_dinas;
-    protected $id_bidang;
+    /** Maksimal peringatan yang ditulis ke log aktivitas. */
+    private const MAKS_PERINGATAN_DI_LOG = 25;
 
-    /**
-     * Create a new job instance. (Konstruktor kita sudah benar)
-     */
-    public function __construct(string $filePath, User $user, int $id_dinas, int $id_bidang)
-    {
-        $this->filePath = $filePath;
-        $this->user = $user;
-        $this->id_dinas = $id_dinas;
-        $this->id_bidang = $id_bidang;
+    public function __construct(
+        protected string $filePath,
+        protected User $user,
+        protected int $id_dinas,
+        protected int $id_bidang,
+        protected ?string $namaSheet = null,
+        protected bool $ujiCoba = false,
+    ) {
     }
 
     /**
@@ -73,192 +76,196 @@ class ProcessAsetImport implements ShouldQueue
         return is_numeric($teks) ? (float) $teks : 0.0;
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
-        $fullPath = Storage::path($this->filePath);
-
-        $barisCsvKe = 0;
+        $pembaca = new PembacaBukuInventaris();
+        $dibuat = 0;
+        $dilewati = 0;
+        $namaSheet = $this->namaSheet;
 
         DB::beginTransaction();
         try {
-            // === LOGIKA BARU: BACA DENGAN EXCEL LIBRARY ===
-            $rows = Excel::toArray(new \StdClass, $fullPath)[0]; // Ambil sheet pertama [0]
-            
-            $jenis_id = null;
-            $totalAsetDibuat = 0;
-            $totalDilewati = 0; // unit yang (kode_barang, register)-nya sudah ada
-            $barisCsvKe = 0; // Index array dimulai dari 0
+            [$namaSheet, $baris] = $this->bacaSheet($pembaca);
+            $dataAset = $pembaca->baca($baris);
+            $peringatan = $pembaca->peringatan;
 
-            // Baca semua baris dari file Excel
-            foreach ($rows as $index => $row) {
-                $barisCsvKe = $index + 1;
+            $jenisId = JenisBarang::firstOrCreate(['nama_jenis' => self::JENIS_BELUM_DIKLASIFIKASI])->id;
+            $statusTersediaId = StatusAset::firstOrCreate(['nama_status' => 'Tersedia'])->id;
 
-                // Lewati 15 baris header sampah (index 0 s/d 14)
-                if ($index < 15) {
-                    continue; 
+            foreach ($dataAset as $data) {
+                [$jumlahDibuat, $jumlahDilewati] = $this->simpanBaris($data, $jenisId, $statusTersediaId, $peringatan);
+                $dibuat += $jumlahDibuat;
+                $dilewati += $jumlahDilewati;
+            }
+
+            $ringkasan = ($this->ujiCoba ? '[UJI COBA, tidak disimpan] ' : '')
+                . "Impor sheet \"{$namaSheet}\": {$dibuat} unit aset "
+                . ($this->ujiCoba ? 'akan dibuat' : 'dibuat')
+                . ($dilewati > 0 ? ", {$dilewati} unit dilewati karena register sudah ada" : '')
+                . (count($peringatan) > 0 ? ', ' . count($peringatan) . ' peringatan' : '') . '.';
+
+            if ($peringatan !== []) {
+                $ringkasan .= "\n- " . implode("\n- ", array_slice($peringatan, 0, self::MAKS_PERINGATAN_DI_LOG));
+                if (count($peringatan) > self::MAKS_PERINGATAN_DI_LOG) {
+                    $ringkasan .= "\n- ... dan " . (count($peringatan) - self::MAKS_PERINGATAN_DI_LOG) . ' peringatan lain (lihat log aplikasi).';
                 }
+                Log::info('Peringatan impor aset', ['file' => $this->filePath, 'peringatan' => $peringatan]);
+            }
 
-                // Lewati baris kosong
-                if (count($row) <= 1 && empty($row[0])) {
-                    continue;
-                }
-                
-                // === LOGIKA BACA DENGAN INDEX (SESUAI CSV) ===
-                $kode_barang = trim($row[1] ?? null);
-                $register = trim($row[2] ?? null);
-                $nama_barang_dan_jenis = trim($row[3] ?? null); 
-                $merk_type = trim($row[4] ?? null);
-                $nomor_spek = trim($row[5] ?? null);
-                $bahan = trim($row[6] ?? null);
-                $asal_perolehan = trim($row[7] ?? null);
-                $tahun_pembelian_str = trim($row[8] ?? null);
-                if (is_numeric($tahun_pembelian_str) && $tahun_pembelian_str > 40000) {
-                     $tahun_pembelian = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($tahun_pembelian_str)->format('Y');
-                } else {
-                     $tahun_pembelian = !empty($tahun_pembelian_str) ? (int)$tahun_pembelian_str : null;
-                }
-                $ukuran = trim($row[9] ?? null); 
-                $satuan = trim($row[10] ?? null);
-                $keadaan_barang = trim($row[11] ?? null); // B/KB/RB
-                $jumlah_str = trim($row[12] ?? 1); 
-                $jumlah = !empty($jumlah_str) ? (int)$jumlah_str : 1; 
-                $harga = self::parseAngka($row[13] ?? 0); // JUMLAH Harga (total seluruh unit)
-                $keterangan = trim($row[14] ?? null);
-                $lokasi_csv = trim($row[15] ?? null);
-                $penanggung_jawab = trim($row[16] ?? null);
-                $pengguna = trim($row[17] ?? null);
-                $status_csv = trim($row[18] ?? 'Tersedia'); 
-                // Sheet sensus menulis klasifikasi di kolom status ("KIB C"): jadikan KIB, bukan status
-                $kib_csv = null;
-                if (preg_match('/^KIB\s*([A-F])$/i', $status_csv, $m)) {
-                    $kib_csv = strtoupper($m[1]);
-                    $status_csv = '';
-                }
-                if ($status_csv === '') {
-                    $status_csv = 'Tersedia';
-                }
-                // ======================================
-                
-                // Validasi data wajib
-                if (empty($nama_barang_dan_jenis) || empty($asal_perolehan) || empty($keadaan_barang)) {
-                    Log::warning("Import Excel: Lewati baris {$barisCsvKe}, data wajib (nama, asal, kondisi) kosong.");
-                    continue; 
-                }
+            // Mode uji coba: semua perubahan dibatalkan, hanya laporannya yang disimpan
+            $this->ujiCoba ? DB::rollBack() : DB::commit();
 
-                // Cari or create ID master (KECUALI LOKASI)
-                // File Excel tidak punya kolom jenis; nama barang BUKAN jenis (dulu tiap nama
-                // barang jadi jenis baru). Diklasifikasi ulang manual / lewat kode barang nanti.
-                $jenis_id ??= JenisBarang::firstOrCreate(['nama_jenis' => self::JENIS_BELUM_DIKLASIFIKASI])->id;
-                $sumber_id = SumberBarang::firstOrCreate(['nama_sumber' => $asal_perolehan])->id;
-                $kondisi_id = Kondisi::cariAtauBuat($keadaan_barang)->id; // B/KB/RB atau nama lengkap
-                // Hanya status aset yang dikenal (Tersedia, Dipinjam, Hilang, ...) yang dipakai.
-                // Catatan sensus lain ("Sudah Label", "Reklasifikasi") tidak dijadikan status
-                // baru, tetapi disimpan di keterangan agar tidak hilang.
-                $status = StatusAset::whereRaw('LOWER(nama_status) = ?', [mb_strtolower($status_csv)])->first();
-                if (! $status) {
-                    $keterangan = trim($keterangan . ' [Status sensus: ' . $status_csv . ']');
-                    $status = StatusAset::firstOrCreate(['nama_status' => 'Tersedia']);
-                }
-                $status_id = $status->id;
-                $lokasi = Lokasi::cariAtauBuat($lokasi_csv);
-                $lokasi_id = $lokasi?->id;
-                $pengguna_id = Pegawai::cariAtauBuat($pengguna)?->id;
-
-                // Penanggung jawab ruangan diisi bila lokasi belum punya
-                if ($lokasi && ! $lokasi->id_penanggung_jawab && ($pj = Pegawai::cariAtauBuat($penanggung_jawab))) {
-                    $lokasi->update(['id_penanggung_jawab' => $pj->id]);
-                }
-
-                // Register awal: angka/rentang dari file ("000124 s/d 000128"),
-                // atau lanjut dari register terakhir kode barang bila kosong.
-                $kode = Barang::formatKodeBarang($kode_barang);
-                if (KodeBarang::formatValid($kode)) {
-                    // Kode baru dari file didaftarkan ke master (belum terverifikasi)
-                    KodeBarang::daftarkanJikaBelumAda($kode, $nama_barang_dan_jenis);
-                }
-                $rentang = Barang::parseRentangRegister($register);
-                if ($rentang !== null) {
-                    $registerAwal = $rentang[0];
-                    if ($rentang[1] - $rentang[0] + 1 !== $jumlah) {
-                        Log::warning("Import Excel: baris {$barisCsvKe}, rentang register {$register} tidak sama dengan jumlah {$jumlah}; dipakai jumlah.");
-                    }
-                } elseif ($kode !== null && Barang::formatRegister($register) === null) {
-                    $registerAwal = Barang::registerBerikutnya($kode);
-                } else {
-                    $registerAwal = null; // register teks bebas / tanpa kode barang
-                }
-
-                // LOGIKA UTAMA: Loop berdasarkan 'JUMLAH' (1 record = 1 unit)
-                for ($i = 0; $i < $jumlah; $i++) {
-                    $registerUnit = $registerAwal !== null
-                        ? Barang::formatRegister((string) ($registerAwal + $i))
-                        : ($i === 0 ? Barang::formatRegister($register) : null);
-
-                    // Impor ulang file yang sama tidak menggandakan aset
-                    if ($kode !== null && $registerUnit !== null
-                        && Barang::withTrashed()->where('kode_barang', $kode)->where('register', $registerUnit)->exists()) {
-                        $totalDilewati++;
-                        continue;
-                    }
-
-                    Barang::create([
-                        // Data dari Dropdown
-                        'id_dinas' => $this->id_dinas,
-                        'id_bidang' => $this->id_bidang,
-                        
-                        // Data dari Tabel Master
-                        'id_jenis' => $jenis_id,
-                        'id_sumber' => $sumber_id,
-                        'id_kondisi' => $kondisi_id,
-                        'id_status_aset' => $status_id,
-
-                        // Data Teks Manual dari CSV
-                        'nama_barang' => $nama_barang_dan_jenis,
-                        'kode_barang' => $kode_barang,
-                        'kib' => $kib_csv, // ditimpa otomatis bila kode barang dikenali
-                        'register' => $registerUnit,
-                        'merk_type' => $merk_type,
-                        'nomor_spek' => $nomor_spek,
-                        'bahan' => $bahan,
-                        'ukuran' => $ukuran,
-                        'satuan' => $satuan,
-                        'id_lokasi' => $lokasi_id,
-                        'id_pengguna' => $pengguna_id,
-                        'keterangan' => $keterangan,
-                        
-                        // Data Angka Manual dari CSV
-                        'tahun_pembelian' => $tahun_pembelian,
-                        'harga' => ($jumlah > 0) ? ($harga / $jumlah) : 0, 
-                    ]);
-                    $totalAsetDibuat++;
-                }
-            } // end foreach
-
-            LogAktivitas::create([
-                'id_pengguna' => $this->user->id,
-                'aksi' => 'IMPORT',
-                'tabel' => 'barang',
-                'keterangan' => "Berhasil mengimpor {$totalAsetDibuat} unit aset dari file Excel/CSV."
-                    . ($totalDilewati > 0 ? " {$totalDilewati} unit dilewati karena register sudah ada." : '')
-            ]);
-            
-            DB::commit();
-
-        } catch (\Exception $e) {
+            $this->catatLog($this->ujiCoba ? 'UJI IMPORT' : 'IMPORT', $ringkasan);
+        } catch (\Throwable $e) {
             DB::rollBack();
-            Log::error('Import Excel Gagal Total: ' . $e->getMessage(), ['user_id' => $this->user->id, 'file' => $this->filePath, 'line' => $e->getLine()]);
-            LogAktivitas::create([
-                'id_pengguna' => $this->user->id,
-                'aksi' => 'GAGAL IMPORT',
-                'tabel' => 'barang',
-                'keterangan' => 'Gagal total impor Excel/CSV di baris file ke-' . $barisCsvKe . ': ' . $e->getMessage()
-            ]);
+            Log::error('Import aset gagal', ['user_id' => $this->user->id, 'file' => $this->filePath, 'error' => $e->getMessage()]);
+
+            $pesan = $e instanceof RuntimeException ? $e->getMessage() : 'Terjadi kesalahan saat memproses file. Detail ada di log aplikasi.';
+            $this->catatLog('GAGAL IMPORT', 'Gagal impor' . ($namaSheet ? " sheet \"{$namaSheet}\"" : '') . ': ' . $pesan);
         } finally {
-            // Hapus file
-            Storage::delete($this->filePath); 
+            Storage::delete($this->filePath);
         }
+    }
+
+    /**
+     * Pilih sheet: sesuai nama bila diisi, selain itu sheet pertama yang header-nya dikenali.
+     *
+     * @return array{0: string, 1: array} [nama sheet, baris mentah]
+     */
+    private function bacaSheet(PembacaBukuInventaris $pembaca): array
+    {
+        $buku = IOFactory::load(Storage::path($this->filePath));
+
+        if (filled($this->namaSheet)) {
+            $sheet = collect($buku->getAllSheets())
+                ->first(fn ($s) => mb_strtolower(trim($s->getTitle())) === mb_strtolower(trim($this->namaSheet)));
+            if (! $sheet) {
+                throw new RuntimeException('Sheet "' . $this->namaSheet . '" tidak ada. Sheet yang tersedia: '
+                    . implode(', ', $buku->getSheetNames()) . '.');
+            }
+
+            return [$sheet->getTitle(), $sheet->toArray(null, true, false, false)];
+        }
+
+        foreach ($buku->getAllSheets() as $sheet) {
+            $baris = $sheet->toArray(null, true, false, false);
+            if ($pembaca->punyaHeader($baris)) {
+                return [$sheet->getTitle(), $baris];
+            }
+        }
+
+        throw new RuntimeException('Tidak ada sheet dengan header "Kode Barang" dan "Nama / Jenis Barang".');
+    }
+
+    /**
+     * Simpan satu baris file (bisa beberapa unit).
+     *
+     * @return array{0: int, 1: int} [unit dibuat, unit dilewati]
+     */
+    private function simpanBaris(array $data, int $jenisId, int $statusTersediaId, array &$peringatan): array
+    {
+        $kode = $data['kode_barang'];
+        if ($kode !== null && ! KodeBarang::formatValid($kode)) {
+            $peringatan[] = "Baris {$data['baris']}: kode barang \"{$kode}\" tidak berformat Permendagri; disimpan tanpa kode.";
+            $kode = null;
+        }
+        if ($kode !== null) {
+            // Kode baru dari file didaftarkan ke master (belum terverifikasi)
+            KodeBarang::daftarkanJikaBelumAda($kode, $data['nama_barang']);
+        }
+
+        $keterangan = $data['keterangan'];
+        [$statusId, $kib] = $this->tentukanStatus($data['status'], $statusTersediaId, $keterangan);
+
+        $lokasi = Lokasi::cariAtauBuat($data['lokasi']);
+        if ($lokasi && ! $lokasi->id_penanggung_jawab && ($pj = Pegawai::cariAtauBuat($data['penanggung_jawab']))) {
+            $lokasi->update(['id_penanggung_jawab' => $pj->id]);
+        }
+
+        $atribut = [
+            'id_dinas' => $this->id_dinas,
+            'id_bidang' => $this->id_bidang,
+            'id_jenis' => $jenisId,
+            'id_sumber' => SumberBarang::firstOrCreate(['nama_sumber' => $data['asal']])->id,
+            'id_kondisi' => Kondisi::cariAtauBuat($data['keadaan'])->id,
+            'id_status_aset' => $statusId,
+            'id_lokasi' => $lokasi?->id,
+            'id_pengguna' => Pegawai::cariAtauBuat($data['pengguna'])?->id,
+            'nama_barang' => $data['nama_barang'],
+            'kode_barang' => $kode,
+            'kib' => $kib, // ditimpa otomatis bila kode barang dikenali
+            'merk_type' => $data['merk_type'],
+            'nomor_spek' => $data['nomor_spek'],
+            'bahan' => $data['bahan'],
+            'ukuran' => $data['ukuran'],
+            'satuan' => $data['satuan'],
+            'keterangan' => $keterangan,
+            'tahun_pembelian' => $data['tahun_pembelian'],
+            'harga' => $data['harga_satuan'],
+        ];
+
+        // Register: angka/rentang dari file, atau lanjut dari register terakhir kode barang
+        $registerAwal = $data['register_awal'];
+        if ($registerAwal === null && $data['register_teks'] === null && $kode !== null) {
+            $registerAwal = Barang::registerBerikutnya($kode);
+        }
+
+        $dibuat = 0;
+        $dilewati = 0;
+        for ($i = 0; $i < $data['jumlah']; $i++) {
+            $register = $registerAwal !== null
+                ? Barang::formatRegister((string) ($registerAwal + $i))
+                : ($i === 0 ? $data['register_teks'] : null);
+
+            // Impor ulang file yang sama tidak menggandakan aset
+            if ($kode !== null && $register !== null
+                && Barang::withTrashed()->where('kode_barang', $kode)->where('register', $register)->exists()) {
+                $dilewati++;
+                continue;
+            }
+
+            Barang::create(['register' => $register] + $atribut);
+            $dibuat++;
+        }
+
+        return [$dibuat, $dilewati];
+    }
+
+    /**
+     * Kolom Status di sheet sensus berisi campuran status aset ("Hilang"),
+     * klasifikasi ("KIB C"), dan catatan sensus ("Sudah Label", "Reklasifikasi").
+     * Hanya status aset yang sudah dikenal yang dipakai; catatan lain disimpan
+     * di keterangan agar tidak hilang.
+     *
+     * @return array{0: int, 1: ?string} [id status aset, KIB]
+     */
+    private function tentukanStatus(?string $status, int $statusTersediaId, ?string &$keterangan): array
+    {
+        if ($status === null) {
+            return [$statusTersediaId, null];
+        }
+
+        if (preg_match('/^KIB\s*([A-F])$/i', $status, $m)) {
+            return [$statusTersediaId, strtoupper($m[1])];
+        }
+
+        $dikenal = StatusAset::whereRaw('LOWER(nama_status) = ?', [mb_strtolower($status)])->value('id');
+        if ($dikenal) {
+            return [$dikenal, null];
+        }
+
+        $keterangan = trim(($keterangan ?? '') . ' [Status sensus: ' . $status . ']');
+
+        return [$statusTersediaId, null];
+    }
+
+    private function catatLog(string $aksi, string $keterangan): void
+    {
+        LogAktivitas::create([
+            'id_pengguna' => $this->user->id,
+            'aksi' => $aksi,
+            'tabel' => 'barang',
+            'keterangan' => Str::limit($keterangan, 60000),
+        ]);
     }
 }
