@@ -12,6 +12,7 @@ class PenyusunLaporan
 {
     public const JENIS = [
         'buku-inventaris' => 'Buku Inventaris',
+        'kib' => 'Kartu Inventaris Barang (KIB A-F)',
     ];
 
     public function __construct(private FilterLaporan $filter)
@@ -23,6 +24,7 @@ class PenyusunLaporan
     {
         return match ($jenis) {
             'buku-inventaris' => [$this->bukuInventaris()],
+            'kib' => $this->kib(),
         };
     }
 
@@ -61,6 +63,39 @@ class PenyusunLaporan
             tandaTangan: $this->filter->tandaTangan(),
             namaSheet: 'Buku Inventaris',
         );
+    }
+
+    /**
+     * KIB A-F. Bila filter KIB dipilih hanya kartu itu; bila tidak, satu kartu
+     * (satu sheet Excel / satu halaman cetak) untuk tiap KIB yang punya aset.
+     *
+     * @return DokumenLaporan[]
+     */
+    public function kib(): array
+    {
+        $barang = $this->filter->queryBarang()
+            ->whereNotNull('kib')
+            ->orderBy('kode_barang')->orderBy('register')->orderBy('id')
+            ->get()
+            ->groupBy('kib');
+
+        $daftarKib = $this->filter->kib ? [$this->filter->kib] : $barang->keys()->sort()->values()->all();
+        // Tidak ada aset ber-KIB sama sekali: tetap tampilkan satu kartu kosong
+        $daftarKib = $daftarKib ?: ['B'];
+
+        $dokumen = [];
+        foreach ($daftarKib as $kib) {
+            $dokumen[] = new DokumenLaporan(
+                judul: 'KARTU INVENTARIS BARANG (KIB) ' . $kib . ' - ' . mb_strtoupper(str_replace('KIB ' . $kib . ' - ', '', Barang::DAFTAR_KIB[$kib])),
+                identitas: $this->filter->identitas(),
+                tabel: [Tabel::dariKolom(KolomKib::untuk($kib), $barang->get($kib, collect()))],
+                tandaTangan: $this->filter->tandaTangan(),
+                namaSheet: 'KIB ' . $kib,
+                catatan: 'Kolom yang belum tercatat di aplikasi dibiarkan kosong untuk dilengkapi.',
+            );
+        }
+
+        return $dokumen;
     }
 
     /** Kode kondisi (B/KB/RB); kondisi tanpa kode ditampilkan dengan namanya. */

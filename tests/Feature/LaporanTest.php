@@ -57,3 +57,27 @@ test('jenis laporan yang tidak dikenal menghasilkan 404', function () {
         ->get('/laporan/tidak-ada')
         ->assertNotFound();
 });
+
+test('laporan KIB memisahkan kartu per KIB dengan kolom masing-masing', function () {
+    buatAset(['register' => '1', 'kode_barang' => '1.3.2.05.002.006.002', 'nama_barang' => 'Televisi']);
+    buatAset(['register' => '1', 'kode_barang' => '1.3.3.01.001.001.001', 'nama_barang' => 'Gedung Kantor', 'bahan' => 'Beton']);
+
+    $respons = $this->actingAs(User::factory()->create())->get(route('laporan.tampil', ['jenis' => 'kib']));
+
+    $respons->assertOk()
+        ->assertSee('KARTU INVENTARIS BARANG (KIB) B - PERALATAN DAN MESIN')
+        ->assertSee('KARTU INVENTARIS BARANG (KIB) C - GEDUNG DAN BANGUNAN')
+        ->assertSee('Polisi')          // kolom khas KIB B
+        ->assertSee('Dokumen Gedung')  // kolom khas KIB C
+        ->assertSee('Gedung Kantor');
+});
+
+test('laporan KIB dengan filter hanya memuat kartu yang dipilih', function () {
+    buatAset(['register' => '1', 'kode_barang' => '1.3.2.05.002.006.002', 'nama_barang' => 'Televisi']);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('laporan.tampil', ['jenis' => 'kib', 'kib' => 'A']))
+        ->assertOk()
+        ->assertSee('(KIB) A - TANAH')
+        ->assertDontSee('Televisi');
+});

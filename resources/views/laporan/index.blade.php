@@ -65,7 +65,7 @@
                                 <select class="form-select" id="kib" name="kib">
                                     <option value="">Semua</option>
                                     @foreach ($daftar_kib as $kode => $nama)
-                                        <option value="{{ $kode }}">KIB {{ $kode }} - {{ $nama }}</option>
+                                        <option value="{{ $kode }}">{{ $nama }}</option>
                                     @endforeach
                                 </select>
                             </div>
