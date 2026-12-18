@@ -97,8 +97,13 @@
                                         <div class="mb-3">
                                             <label for="kode_barang" class="form-label">Kode Barang</label>
                                             <input type="text" class="form-control @error('kode_barang') is-invalid @enderror" 
-                                                   id="kode_barang" name="kode_barang" value="{{ old('kode_barang') }}">
+                                                   id="kode_barang" name="kode_barang" value="{{ old('kode_barang') }}" list="daftar-kode" autocomplete="off" placeholder="Contoh: 1.3.2.05.002.006.002">
                                             @error('kode_barang') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                            <datalist id="daftar-kode">
+                                                @foreach ($kode_list as $ref)
+                                                    <option value="{{ $ref->kode }}">{{ $ref->uraian }}</option>
+                                                @endforeach
+                                            </datalist>
                                         </div>
                                     </div>
                                     <div class="col-6">

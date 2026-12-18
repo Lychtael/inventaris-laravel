@@ -14,6 +14,7 @@ use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\StatusAsetController;
 use App\Http\Controllers\KondisiController;
+use App\Http\Controllers\KodeBarangController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -62,6 +63,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Status Aset (Tersedia, Dipinjam, Hilang, ...)
         Route::resource('status-aset', StatusAsetController::class)->except(['show']);
+
+        // Master kode barang Permendagri
+        Route::get('/kode-barang/impor', [KodeBarangController::class, 'importForm'])->name('kode-barang.importForm');
+        Route::post('/kode-barang/impor', [KodeBarangController::class, 'import'])->name('kode-barang.import');
+        Route::resource('kode-barang', KodeBarangController::class)->except(['show']);
 
         // Kondisi barang (B / KB / RB)
         Route::resource('kondisi', KondisiController::class)

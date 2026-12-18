@@ -16,7 +16,7 @@
                         <div class="card-body">
                             <h5 class="card-title">{{ $barang->nama_barang }}</h5>
                             <table class="table table-sm table-borderless w-auto mb-3">
-                                <tr><th class="pe-4">Kode Barang</th><td>{{ $barang->kode_barang ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Kode Barang</th><td>{{ $barang->kode_barang ?? '-' }}@if ($barang->referensiKode) <small class="text-muted">({{ $barang->referensiKode->uraian }})</small>@endif</td></tr>
                                 <tr><th class="pe-4">Register</th><td>{{ $barang->register ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Klasifikasi</th><td>{{ $barang->nama_kib ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Dinas / Bidang</th><td>{{ $barang->dinas->nama_dinas ?? '-' }} / {{ $barang->bidang->nama_bidang ?? '-' }}</td></tr>

@@ -159,9 +159,9 @@ class Barang extends Model
     /** Kode barang kosong atau "-" disimpan sebagai null. */
     public static function formatKodeBarang($kode): ?string
     {
-        $kode = trim((string) $kode);
+        $kode = KodeBarang::normalisasi($kode);
 
-        return ($kode === '' || $kode === '-') ? null : $kode;
+        return ($kode === null || $kode === '-') ? null : $kode;
     }
 
     protected function setKodeBarangAttribute($value): void
@@ -193,6 +193,11 @@ class Barang extends Model
 
     public function statusAset() {
         return $this->belongsTo(StatusAset::class, 'id_status_aset');
+    }
+
+    /** Uraian resmi kode barang dari master Permendagri. */
+    public function referensiKode() {
+        return $this->belongsTo(KodeBarang::class, 'kode_barang', 'kode');
     }
 
     public function lokasi() {

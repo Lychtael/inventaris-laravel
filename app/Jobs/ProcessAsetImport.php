@@ -8,6 +8,7 @@ use App\Models\JenisBarang;
 use App\Models\SumberBarang;
 use App\Models\Kondisi;
 use App\Models\Lokasi;
+use App\Models\KodeBarang;
 use App\Models\StatusAset;
 use App\Models\LogAktivitas;
 use App\Models\User;
@@ -165,6 +166,10 @@ class ProcessAsetImport implements ShouldQueue
                 // Register awal: angka/rentang dari file ("000124 s/d 000128"),
                 // atau lanjut dari register terakhir kode barang bila kosong.
                 $kode = Barang::formatKodeBarang($kode_barang);
+                if (KodeBarang::formatValid($kode)) {
+                    // Kode baru dari file didaftarkan ke master (belum terverifikasi)
+                    KodeBarang::daftarkanJikaBelumAda($kode, $nama_barang_dan_jenis);
+                }
                 $rentang = Barang::parseRentangRegister($register);
                 if ($rentang !== null) {
                     $registerAwal = $rentang[0];

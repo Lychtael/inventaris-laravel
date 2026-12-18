@@ -10,6 +10,7 @@ use App\Models\Dinas; // <-- BARU
 use App\Models\Bidang; // <-- BARU
 use App\Models\StatusAset;
 use App\Models\Lokasi;
+use App\Models\KodeBarang;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -78,6 +79,7 @@ class BarangController extends Controller
             'kondisi' => Kondisi::orderBy('nama_kondisi', 'asc')->get(),
             'status_aset' => StatusAset::orderBy('nama_status', 'asc')->get(),
             'lokasi' => Lokasi::orderBy('nama_lokasi', 'asc')->get(),
+            'kode_list' => KodeBarang::orderBy('kode')->get(['kode', 'uraian']),
             'judul' => 'Tambah Aset Baru'
         ];
         
@@ -89,11 +91,13 @@ class BarangController extends Controller
      */
     public function store(Request $request)
     {
+        $request->merge(['kode_barang' => Barang::formatKodeBarang($request->input('kode_barang'))]);
+
         $validated = $request->validate($this->aturanValidasi() + [
             // Register boleh tunggal ("000124") atau rentang ("000124 s/d 000128")
             'register' => 'nullable|string|max:30',
             'jumlah' => 'nullable|integer|min:1|max:500',
-        ]);
+        ], $this->pesanValidasi());
 
         $jumlah = (int) ($validated['jumlah'] ?? 1);
         unset($validated['jumlah']);
@@ -138,6 +142,13 @@ class BarangController extends Controller
                          ->with('success', $dibuat->count() . ' unit aset berhasil ditambahkan.');
     }
 
+    private function pesanValidasi(): array
+    {
+        return [
+            'kode_barang.exists' => 'Kode barang belum terdaftar di master Kode Barang. Periksa ketikan, atau minta admin menambahkannya.',
+        ];
+    }
+
     /**
      * Aturan validasi yang sama untuk tambah & ubah aset (tanpa register).
      */
@@ -155,7 +166,8 @@ class BarangController extends Controller
 
             // Grup 2: Data Teks (Manual)
             'nama_barang' => 'required|string|max:255',
-            'kode_barang' => 'nullable|string|max:100',
+            // Harus terdaftar di master Kode Barang (mencegah salah ketik kode)
+            'kode_barang' => ['nullable', 'string', 'max:50', Rule::exists('kode_barang', 'kode')],
             // Diisi otomatis dari kode barang; pilihan manual hanya dipakai bila kode tidak dikenali
             'kib' => ['nullable', Rule::in(array_keys(Barang::DAFTAR_KIB))],
             'merk_type' => 'nullable|string|max:100',
@@ -240,6 +252,7 @@ class BarangController extends Controller
             'kondisi' => Kondisi::orderBy('nama_kondisi', 'asc')->get(),
             'status_aset' => StatusAset::orderBy('nama_status', 'asc')->get(),
             'lokasi' => Lokasi::orderBy('nama_lokasi', 'asc')->get(),
+            'kode_list' => KodeBarang::orderBy('kode')->get(['kode', 'uraian']),
             'judul' => 'Edit Aset'
         ];
         
@@ -267,7 +280,7 @@ class BarangController extends Controller
                     ->where(fn ($q) => $q->where('kode_barang', $kode))
                     ->ignore($barang->id),
             ]),
-        ], [
+        ], $this->pesanValidasi() + [
             'register.unique' => 'Register ini sudah dipakai aset lain dengan kode barang yang sama.',
         ]);
 
