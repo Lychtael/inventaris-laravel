@@ -241,7 +241,7 @@ class BarangController extends Controller
     {
         // Load semua relasi
         $barang->load(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi', 'pengguna', 'referensiKode',
-            'riwayatPengguna.pegawai', 'riwayatPengguna.lokasi', 'mutasi.user']);
+            'riwayatPengguna.pegawai', 'riwayatPengguna.lokasi', 'mutasi.user', 'lampiran.user']);
         // Sensus yang sedang berjalan dan mencakup aset ini: bisa langsung dicatat dari sini (alur scan QR)
         $sensusAktif = Sensus::where('status', Sensus::BERJALAN)->get()
             ->filter(fn (Sensus $s) => $s->mencakup($barang))

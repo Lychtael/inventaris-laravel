@@ -263,6 +263,10 @@ class Barang extends Model
 
     // === RELASI HAS MANY ===
 
+    public function lampiran() {
+        return $this->hasMany(LampiranBarang::class, 'id_barang')->latest();
+    }
+
     public function mutasi() {
         return $this->hasMany(MutasiBarang::class, 'id_barang');
     }

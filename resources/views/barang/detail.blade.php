@@ -135,6 +135,8 @@
                                 </tbody>
                             </table>
 
+                            @include('barang._lampiran')
+
                             <h6 class="mt-4">Riwayat Mutasi</h6>
                             <table class="table table-sm table-bordered w-auto">
                                 <thead>

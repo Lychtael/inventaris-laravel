@@ -22,6 +22,7 @@ use App\Http\Controllers\LabelController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SensusController;
 use App\Http\Controllers\MutasiController;
+use App\Http\Controllers\LampiranController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -75,6 +76,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/mutasi', [MutasiController::class, 'index'])->name('mutasi.index');
     Route::get('/barang/{barang}/mutasi', [MutasiController::class, 'create'])->name('mutasi.create');
     Route::post('/barang/{barang}/mutasi', [MutasiController::class, 'store'])->name('mutasi.store');
+
+    // Lampiran foto dan dokumen aset (disk privat)
+    Route::post('/barang/{barang}/lampiran', [LampiranController::class, 'store'])->name('lampiran.store');
+    Route::get('/lampiran/{lampiran}', [LampiranController::class, 'show'])->name('lampiran.show');
+    Route::delete('/lampiran/{lampiran}', [LampiranController::class, 'destroy'])->name('lampiran.destroy');
 
     // Laporan resmi (Buku Inventaris, KIB, KIR, rekap)
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
