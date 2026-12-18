@@ -13,17 +13,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Panggil semua Seeder Master
-        // PASTIKAN URUTANNYA BENAR: Dinas dulu, baru Bidang
-        $this->call([
-            PeranSeeder::class,
-            DinasSeeder::class,     // <-- BARU
-            BidangSeeder::class,    // <-- BARU
-            JenisBarangSeeder::class,
-            SumberBarangSeeder::class,
-            KondisiSeeder::class,
-            StatusAsetSeeder::class,
-        ]);
+        // 1. Data master (peran, dinas, bidang, kondisi, status, dst.)
+        $this->call(MasterDataSeeder::class);
 
         // 2. Buat User Admin default
         // (Kita gunakan updateOrInsert agar aman dijalankan berkali-kali)
