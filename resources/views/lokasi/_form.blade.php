@@ -55,8 +55,13 @@
 </div>
 
 <div class="mb-3">
-    <label for="penanggung_jawab" class="form-label">Penanggung Jawab Ruangan (Opsional)</label>
-    <input type="text" class="form-control @error('penanggung_jawab') is-invalid @enderror"
-           id="penanggung_jawab" name="penanggung_jawab" value="{{ old('penanggung_jawab', $lokasi?->penanggung_jawab) }}">
-    @error('penanggung_jawab') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    <label for="id_penanggung_jawab" class="form-label">Penanggung Jawab Ruangan (Opsional)</label>
+    <select class="form-select @error('id_penanggung_jawab') is-invalid @enderror" id="id_penanggung_jawab" name="id_penanggung_jawab">
+        <option value="">-- Belum Ditentukan --</option>
+        @foreach ($pegawai as $item)
+            <option value="{{ $item->id }}" @selected(old('id_penanggung_jawab', $lokasi?->id_penanggung_jawab) == $item->id)>{{ $item->label }}</option>
+        @endforeach
+    </select>
+    @error('id_penanggung_jawab') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    <div class="form-text">Daftar diambil dari master Pegawai.</div>
 </div>

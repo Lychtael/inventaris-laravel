@@ -25,6 +25,9 @@
                         <x-nav-link :href="route('bidang.index')" :active="request()->routeIs('bidang.*')">
                             Bidang
                         </x-nav-link>
+                        <x-nav-link :href="route('pegawai.index')" :active="request()->routeIs('pegawai.*')">
+                            Pegawai
+                        </x-nav-link>
                         <x-nav-link :href="route('lokasi.index')" :active="request()->routeIs('lokasi.*')">
                             Lokasi
                         </x-nav-link>

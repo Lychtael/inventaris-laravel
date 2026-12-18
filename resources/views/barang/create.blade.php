@@ -203,10 +203,14 @@
                                     @error('id_lokasi') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 <div class="mb-3">
-                                    <label for="pengguna" class="form-label">Pengguna Aset</label>
-                                    <input type="text" class="form-control @error('pengguna') is-invalid @enderror" 
-                                           id="pengguna" name="pengguna" value="{{ old('pengguna') }}" placeholder="Contoh: Staff Bidang TIK">
-                                    @error('pengguna') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    <label for="id_pengguna" class="form-label">Pengguna Aset</label>
+                                    <select class="form-select @error('id_pengguna') is-invalid @enderror" id="id_pengguna" name="id_pengguna">
+                                        <option value="">-- Belum Ditentukan --</option>
+                                        @foreach ($pegawai as $item)
+                                            <option value="{{ $item->id }}" @selected(old('id_pengguna') == $item->id)>{{ $item->label }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('id_pengguna') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 <div class="mb-3">
                                     <label for="keterangan" class="form-label">Keterangan</label>

@@ -9,6 +9,7 @@ use App\Models\SumberBarang;
 use App\Models\Kondisi;
 use App\Models\Lokasi;
 use App\Models\KodeBarang;
+use App\Models\Pegawai;
 use App\Models\StatusAset;
 use App\Models\LogAktivitas;
 use App\Models\User;
@@ -127,6 +128,7 @@ class ProcessAsetImport implements ShouldQueue
                 $harga = self::parseAngka($row[13] ?? 0); // JUMLAH Harga (total seluruh unit)
                 $keterangan = trim($row[14] ?? null);
                 $lokasi_csv = trim($row[15] ?? null);
+                $penanggung_jawab = trim($row[16] ?? null);
                 $pengguna = trim($row[17] ?? null);
                 $status_csv = trim($row[18] ?? 'Tersedia'); 
                 // Sheet sensus menulis klasifikasi di kolom status ("KIB C"): jadikan KIB, bukan status
@@ -161,7 +163,14 @@ class ProcessAsetImport implements ShouldQueue
                     $status = StatusAset::firstOrCreate(['nama_status' => 'Tersedia']);
                 }
                 $status_id = $status->id;
-                $lokasi_id = Lokasi::cariAtauBuat($lokasi_csv)?->id;
+                $lokasi = Lokasi::cariAtauBuat($lokasi_csv);
+                $lokasi_id = $lokasi?->id;
+                $pengguna_id = Pegawai::cariAtauBuat($pengguna)?->id;
+
+                // Penanggung jawab ruangan diisi bila lokasi belum punya
+                if ($lokasi && ! $lokasi->id_penanggung_jawab && ($pj = Pegawai::cariAtauBuat($penanggung_jawab))) {
+                    $lokasi->update(['id_penanggung_jawab' => $pj->id]);
+                }
 
                 // Register awal: angka/rentang dari file ("000124 s/d 000128"),
                 // atau lanjut dari register terakhir kode barang bila kosong.
@@ -217,7 +226,7 @@ class ProcessAsetImport implements ShouldQueue
                         'ukuran' => $ukuran,
                         'satuan' => $satuan,
                         'id_lokasi' => $lokasi_id,
-                        'pengguna' => $pengguna,
+                        'id_pengguna' => $pengguna_id,
                         'keterangan' => $keterangan,
                         
                         // Data Angka Manual dari CSV

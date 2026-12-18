@@ -39,7 +39,7 @@ class Barang extends Model
         'bahan',
         'ukuran',
         'satuan',
-        'pengguna',
+        'id_pengguna',
         'keterangan',
 
         // GRUP 3: Data Unik (Input Manual Angka)
@@ -65,6 +65,24 @@ class Barang extends Model
             $kib = self::kibDariKode($barang->kode_barang);
             if ($kib !== null) {
                 $barang->kib = $kib;
+            }
+        });
+
+        // Catat riwayat pengguna/lokasi setiap kali aset dibuat atau berpindah tangan
+        static::created(function (Barang $barang) {
+            if ($barang->id_pengguna || $barang->id_lokasi) {
+                $barang->mulaiRiwayatPengguna();
+            }
+        });
+
+        static::updated(function (Barang $barang) {
+            if ($barang->wasChanged(['id_pengguna', 'id_lokasi'])) {
+                $barang->riwayatPengguna()->whereNull('tanggal_selesai')
+                    ->update(['tanggal_selesai' => now()->toDateString()]);
+
+                if ($barang->id_pengguna || $barang->id_lokasi) {
+                    $barang->mulaiRiwayatPengguna();
+                }
             }
         });
     }
@@ -204,9 +222,27 @@ class Barang extends Model
         return $this->belongsTo(Lokasi::class, 'id_lokasi');
     }
 
+    public function pengguna() {
+        return $this->belongsTo(Pegawai::class, 'id_pengguna');
+    }
+
     // === RELASI HAS MANY ===
 
     public function peminjaman() {
         return $this->hasMany(Peminjaman::class, 'id_barang');
+    }
+
+    public function riwayatPengguna() {
+        return $this->hasMany(RiwayatPengguna::class, 'id_barang'); // urutkan saat ditampilkan (update massal tidak boleh ber-ORDER BY di SQLite)
+    }
+
+    private function mulaiRiwayatPengguna(): void
+    {
+        $this->riwayatPengguna()->create([
+            'id_pegawai' => $this->id_pengguna,
+            'id_lokasi' => $this->id_lokasi,
+            'tanggal_mulai' => now()->toDateString(),
+            'id_user' => auth()->id(),
+        ]);
     }
 }

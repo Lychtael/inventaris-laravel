@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bidang;
 use App\Models\Lokasi;
+use App\Models\Pegawai;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +18,7 @@ class LokasiController extends Controller
     public function index()
     {
         return view('lokasi.index', [
-            'lokasi' => Lokasi::with('bidang')->withCount('barang')->orderBy('nama_lokasi', 'asc')->get(),
+            'lokasi' => Lokasi::with(['bidang', 'penanggungJawab'])->withCount('barang')->orderBy('nama_lokasi', 'asc')->get(),
             'judul' => 'Kelola Lokasi/Ruangan'
         ]);
     }
@@ -29,6 +30,7 @@ class LokasiController extends Controller
     {
         return view('lokasi.create', [
             'bidang' => Bidang::with('dinas')->orderBy('nama_bidang', 'asc')->get(),
+            'pegawai' => Pegawai::where('aktif', true)->orderBy('nama')->get(),
             'judul' => 'Tambah Lokasi Baru'
         ]);
     }
@@ -59,6 +61,7 @@ class LokasiController extends Controller
         return view('lokasi.edit', [
             'lokasi' => $lokasi,
             'bidang' => Bidang::with('dinas')->orderBy('nama_bidang', 'asc')->get(),
+            'pegawai' => Pegawai::where('aktif', true)->orWhere('id', $lokasi->id_penanggung_jawab)->orderBy('nama')->get(),
             'judul' => 'Edit Lokasi'
         ]);
     }
@@ -119,7 +122,7 @@ class LokasiController extends Controller
             'id_bidang' => 'nullable|exists:bidang,id',
             'gedung' => 'nullable|string|max:100',
             'lantai' => 'nullable|string|max:20',
-            'penanggung_jawab' => 'nullable|string|max:150',
+            'id_penanggung_jawab' => 'nullable|exists:pegawai,id',
         ]);
     }
 }

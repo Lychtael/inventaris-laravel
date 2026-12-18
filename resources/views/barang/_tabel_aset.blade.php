@@ -60,7 +60,7 @@ File: resources/views/barang/_tabel_aset.blade.php
         <span class="badge {{ $statusClass }}">{{ $brg->statusAset->nama_status ?? 'N/A' }}</span>
     </td>
     {{-- 16. Pengguna --}}
-    <td>{{ $brg->pengguna ?? '-' }}</td>
+    <td>{{ $brg->pengguna->nama ?? '-' }}</td>
     {{-- 17. Keterangan --}}
     <td>{{ \Illuminate\Support\Str::limit($brg->keterangan, 30) }}</td>
     

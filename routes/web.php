@@ -15,6 +15,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\StatusAsetController;
 use App\Http\Controllers\KondisiController;
 use App\Http\Controllers\KodeBarangController;
+use App\Http\Controllers\PegawaiController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -68,6 +69,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/kode-barang/impor', [KodeBarangController::class, 'importForm'])->name('kode-barang.importForm');
         Route::post('/kode-barang/impor', [KodeBarangController::class, 'import'])->name('kode-barang.import');
         Route::resource('kode-barang', KodeBarangController::class)->except(['show']);
+
+        // Pegawai (pengguna aset & penanggung jawab ruangan)
+        Route::post('/pegawai/{pegawai}/gabung', [PegawaiController::class, 'gabung'])->name('pegawai.gabung');
+        Route::resource('pegawai', PegawaiController::class)
+            ->except(['show'])
+            ->parameters(['pegawai' => 'pegawai']);
 
         // Kondisi barang (B / KB / RB)
         Route::resource('kondisi', KondisiController::class)

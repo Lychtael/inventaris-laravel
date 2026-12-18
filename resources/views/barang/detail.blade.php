@@ -21,7 +21,7 @@
                                 <tr><th class="pe-4">Klasifikasi</th><td>{{ $barang->nama_kib ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Dinas / Bidang</th><td>{{ $barang->dinas->nama_dinas ?? '-' }} / {{ $barang->bidang->nama_bidang ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Lokasi</th><td>{{ $barang->lokasi->nama_lokasi ?? '-' }}</td></tr>
-                                <tr><th class="pe-4">Pengguna</th><td>{{ $barang->pengguna ?? '-' }}</td></tr>
+                                <tr><th class="pe-4">Pengguna</th><td>{{ $barang->pengguna->label ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Merk / Type</th><td>{{ $barang->merk_type ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">No. Sertifikat/Pabrik/Rangka/Mesin</th><td>{{ $barang->nomor_spek ?? '-' }}</td></tr>
                                 <tr><th class="pe-4">Bahan / Ukuran</th><td>{{ $barang->bahan ?? '-' }} / {{ $barang->ukuran ?? '-' }}</td></tr>
@@ -56,6 +56,25 @@
                                     @endif
                                 </small>
                             </p>
+                            <h6 class="mt-4">Riwayat Pengguna & Lokasi</h6>
+                            <table class="table table-sm table-bordered w-auto">
+                                <thead>
+                                    <tr><th>Mulai</th><th>Selesai</th><th>Pengguna</th><th>Lokasi</th></tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($barang->riwayatPengguna->sortByDesc(fn ($r) => [$r->tanggal_mulai, $r->id]) as $riwayat)
+                                        <tr>
+                                            <td>{{ $riwayat->tanggal_mulai?->format('d M Y') }}</td>
+                                            <td>{{ $riwayat->tanggal_selesai?->format('d M Y') ?? 'sekarang' }}</td>
+                                            <td>{{ $riwayat->pegawai->nama ?? '-' }}</td>
+                                            <td>{{ $riwayat->lokasi->nama_lokasi ?? '-' }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="4" class="text-muted">Belum ada riwayat.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+
                             <a href="{{ route('barang.index') }}" class="btn btn-secondary mt-3">Kembali ke Daftar</a>
                         </div>
                     </div>

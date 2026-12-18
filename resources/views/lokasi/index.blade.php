@@ -52,7 +52,7 @@
                                     <td>{{ $item->nama_lokasi }}</td>
                                     <td>{{ $item->bidang->nama_bidang ?? '-' }}</td>
                                     <td>{{ collect([$item->gedung, $item->lantai ? 'Lt. ' . $item->lantai : null])->filter()->implode(', ') ?: '-' }}</td>
-                                    <td>{{ $item->penanggung_jawab ?? '-' }}</td>
+                                    <td>{{ $item->penanggungJawab->nama ?? '-' }}</td>
                                     <td>{{ $item->barang_count }}</td>
                                     <td>
                                         <a href="{{ route('lokasi.edit', $item->id) }}" class="btn btn-sm btn-warning">Edit</a>

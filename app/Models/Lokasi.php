@@ -18,7 +18,7 @@ class Lokasi extends Model
         'id_bidang',
         'gedung',
         'lantai',
-        'penanggung_jawab',
+        'id_penanggung_jawab',
     ];
 
     /**
@@ -51,6 +51,11 @@ class Lokasi extends Model
     protected function setNamaLokasiAttribute($value): void
     {
         $this->attributes['nama_lokasi'] = self::normalisasiNama($value);
+    }
+
+    public function penanggungJawab()
+    {
+        return $this->belongsTo(Pegawai::class, 'id_penanggung_jawab');
     }
 
     public function bidang()

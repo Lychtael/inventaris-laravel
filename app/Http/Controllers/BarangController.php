@@ -11,6 +11,7 @@ use App\Models\Bidang; // <-- BARU
 use App\Models\StatusAset;
 use App\Models\Lokasi;
 use App\Models\KodeBarang;
+use App\Models\Pegawai;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +33,7 @@ class BarangController extends Controller
         $limit = $request->get('limit', 25);
         
         // Eager load semua relasi baru
-        $query = Barang::with(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi']);
+        $query = Barang::with(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi', 'pengguna']);
 
         // Filter Multi-Dinas
         if ($request->filled('id_dinas')) {
@@ -79,6 +80,7 @@ class BarangController extends Controller
             'kondisi' => Kondisi::orderBy('nama_kondisi', 'asc')->get(),
             'status_aset' => StatusAset::orderBy('nama_status', 'asc')->get(),
             'lokasi' => Lokasi::orderBy('nama_lokasi', 'asc')->get(),
+            'pegawai' => Pegawai::where('aktif', true)->orderBy('nama')->get(),
             'kode_list' => KodeBarang::orderBy('kode')->get(['kode', 'uraian']),
             'judul' => 'Tambah Aset Baru'
         ];
@@ -175,7 +177,7 @@ class BarangController extends Controller
             'bahan' => 'nullable|string|max:100',
             'ukuran' => 'nullable|string|max:100',
             'satuan' => 'nullable|string|max:50',
-            'pengguna' => 'nullable|string|max:150',
+            'id_pengguna' => 'nullable|exists:pegawai,id',
             'keterangan' => 'nullable|string',
 
             // Grup 3: Data Angka (Manual) - harga = harga satuan per unit
@@ -230,7 +232,8 @@ class BarangController extends Controller
     public function show(Barang $barang)
     {
         // Load semua relasi
-        $barang->load(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi']);
+        $barang->load(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi', 'pengguna', 'referensiKode',
+            'riwayatPengguna.pegawai', 'riwayatPengguna.lokasi']);
         return view('barang.detail', [
             'barang' => $barang,
             'judul' => 'Detail Aset'
@@ -252,6 +255,7 @@ class BarangController extends Controller
             'kondisi' => Kondisi::orderBy('nama_kondisi', 'asc')->get(),
             'status_aset' => StatusAset::orderBy('nama_status', 'asc')->get(),
             'lokasi' => Lokasi::orderBy('nama_lokasi', 'asc')->get(),
+            'pegawai' => Pegawai::where('aktif', true)->orWhere('id', $barang->id_pengguna)->orderBy('nama')->get(),
             'kode_list' => KodeBarang::orderBy('kode')->get(['kode', 'uraian']),
             'judul' => 'Edit Aset'
         ];
@@ -379,7 +383,7 @@ class BarangController extends Controller
         $fileName = 'data_aset_inventaris_' . date('Y-m-d') . '.csv';
 
         // Ambil query dasar, SAMA PERSIS DENGAN METHOD INDEX()
-        $query = Barang::with(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi']);
+        $query = Barang::with(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi', 'pengguna']);
 
         // Terapkan filter Dinas/Bidang (SAMA PERSIS DENGAN METHOD INDEX())
         if ($request->filled('id_dinas')) {
@@ -449,7 +453,7 @@ class BarangController extends Controller
                     $barang->lokasi->nama_lokasi ?? '',
                     $barang->kondisi->nama_kondisi ?? 'N/A',
                     $barang->statusAset->nama_status ?? 'N/A',
-                    $barang->pengguna,
+                    $barang->pengguna->nama ?? '',
                     $barang->keterangan,
                     $barang->created_at->format('Y-m-d'),
                 ]);
@@ -468,13 +472,14 @@ class BarangController extends Controller
         $keyword = $request->input('keyword');
 
         // Cari berdasarkan: nama, kode, register, atau merk
-        $barang = Barang::with(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi'])
+        $barang = Barang::with(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi', 'pengguna'])
             ->where(function($query) use ($keyword) {
                 $query->where('nama_barang', 'LIKE', "%$keyword%")
                       ->orWhere('kode_barang', 'LIKE', "%$keyword%")
                       ->orWhere('register', 'LIKE', "%$keyword%")
                       ->orWhere('merk_type', 'LIKE', "%$keyword%")
-                      ->orWhereHas('lokasi', fn ($q) => $q->where('nama_lokasi', 'LIKE', "%$keyword%"));
+                      ->orWhereHas('lokasi', fn ($q) => $q->where('nama_lokasi', 'LIKE', "%$keyword%"))
+                      ->orWhereHas('pengguna', fn ($q) => $q->where('nama', 'LIKE', "%$keyword%"));
             })
             ->orderBy('nama_barang', 'asc')
             ->limit(100) // hasil pencarian cepat dibatasi agar tidak memuat seluruh tabel
