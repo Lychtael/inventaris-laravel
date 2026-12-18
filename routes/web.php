@@ -13,6 +13,7 @@ use App\Http\Controllers\BidangController;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\StatusAsetController;
+use App\Http\Controllers\KondisiController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -61,6 +62,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Status Aset (Tersedia, Dipinjam, Hilang, ...)
         Route::resource('status-aset', StatusAsetController::class)->except(['show']);
+
+        // Kondisi barang (B / KB / RB)
+        Route::resource('kondisi', KondisiController::class)
+            ->except(['show'])
+            ->parameters(['kondisi' => 'kondisi']);
 
         Route::get('/log', [LogController::class, 'index'])->name('log.index');
 

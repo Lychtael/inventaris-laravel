@@ -150,7 +150,7 @@ class ProcessAsetImport implements ShouldQueue
                 // barang jadi jenis baru). Diklasifikasi ulang manual / lewat kode barang nanti.
                 $jenis_id ??= JenisBarang::firstOrCreate(['nama_jenis' => self::JENIS_BELUM_DIKLASIFIKASI])->id;
                 $sumber_id = SumberBarang::firstOrCreate(['nama_sumber' => $asal_perolehan])->id;
-                $kondisi_id = Kondisi::firstOrCreate(['nama_kondisi' => $keadaan_barang])->id;
+                $kondisi_id = Kondisi::cariAtauBuat($keadaan_barang)->id; // B/KB/RB atau nama lengkap
                 // Hanya status aset yang dikenal (Tersedia, Dipinjam, Hilang, ...) yang dipakai.
                 // Catatan sensus lain ("Sudah Label", "Reklasifikasi") tidak dijadikan status
                 // baru, tetapi disimpan di keterangan agar tidak hilang.

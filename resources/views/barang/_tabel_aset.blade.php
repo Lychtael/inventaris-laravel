@@ -48,7 +48,7 @@ File: resources/views/barang/_tabel_aset.blade.php
     {{-- 13. Lokasi --}}
     <td>{{ $brg->lokasi->nama_lokasi ?? '-' }}</td>
     {{-- 14. Kondisi --}}
-    <td>{{ $brg->kondisi->nama_kondisi ?? 'N/A' }}</td>
+    <td>{{ $brg->kondisi->kode ?? ($brg->kondisi->nama_kondisi ?? 'N/A') }}</td>
     {{-- 15. Status --}}
     <td>
         @php

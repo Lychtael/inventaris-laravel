@@ -66,7 +66,7 @@
                                     <select class="form-select @error('id_kondisi') is-invalid @enderror" id="id_kondisi" name="id_kondisi" required>
                                         <option value="">-- Pilih Kondisi --</option>
                                         @foreach ($kondisi as $item)
-                                            <option value="{{ $item->id }}" {{ old('id_kondisi') == $item->id ? 'selected' : '' }}>{{ $item->nama_kondisi }}</option>
+                                            <option value="{{ $item->id }}" {{ old('id_kondisi') == $item->id ? 'selected' : '' }}>{{ $item->label }}</option>
                                         @endforeach
                                     </select>
                                     @error('id_kondisi') <div class="invalid-feedback">{{ $message }}</div> @enderror

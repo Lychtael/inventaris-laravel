@@ -39,17 +39,9 @@ class DashboardController extends Controller
 
         // === 1. PERBAIKAN LOGIKA PENGAMBILAN ID ===
         
-        // Cari ID untuk semua kondisi "Baik"
-        $kondisiBaikIds = Kondisi::where('nama_kondisi', 'Baik (B)')
-                                 ->orWhere('nama_kondisi', 'Baik')
-                                 ->pluck('id');
-
-        // Cari ID HANYA untuk kondisi "Rusak"
-        $kondisiRusakIds = Kondisi::where('nama_kondisi', 'Kurang Baik (KB)')
-                                  ->orWhere('nama_kondisi', 'KB')
-                                  ->orWhere('nama_kondisi', 'Rusak Berat (RB)')
-                                  ->orWhere('nama_kondisi', 'RB')
-                                  ->pluck('id');
+        // Kondisi dikenali dari kode standar (B / KB / RB), bukan variasi nama
+        $kondisiBaikIds = Kondisi::where('kode', 'B')->pluck('id');
+        $kondisiRusakIds = Kondisi::whereIn('kode', ['KB', 'RB'])->pluck('id');
 
         $statusDipinjamId = StatusAset::where('nama_status', 'Dipinjam')->value('id');
 

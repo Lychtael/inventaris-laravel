@@ -34,6 +34,9 @@
                         <x-nav-link :href="route('sumberbarang.index')" :active="request()->routeIs('sumberbarang.*')">
                             Sumber Barang
                         </x-nav-link>
+                        <x-nav-link :href="route('kondisi.index')" :active="request()->routeIs('kondisi.*')">
+                            Kondisi
+                        </x-nav-link>
                         <x-nav-link :href="route('status-aset.index')" :active="request()->routeIs('status-aset.*')">
                             Status Aset
                         </x-nav-link>
