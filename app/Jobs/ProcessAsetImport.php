@@ -151,7 +151,15 @@ class ProcessAsetImport implements ShouldQueue
                 $jenis_id ??= JenisBarang::firstOrCreate(['nama_jenis' => self::JENIS_BELUM_DIKLASIFIKASI])->id;
                 $sumber_id = SumberBarang::firstOrCreate(['nama_sumber' => $asal_perolehan])->id;
                 $kondisi_id = Kondisi::firstOrCreate(['nama_kondisi' => $keadaan_barang])->id;
-                $status_id = StatusAset::firstOrCreate(['nama_status' => $status_csv])->id;
+                // Hanya status aset yang dikenal (Tersedia, Dipinjam, Hilang, ...) yang dipakai.
+                // Catatan sensus lain ("Sudah Label", "Reklasifikasi") tidak dijadikan status
+                // baru, tetapi disimpan di keterangan agar tidak hilang.
+                $status = StatusAset::whereRaw('LOWER(nama_status) = ?', [mb_strtolower($status_csv)])->first();
+                if (! $status) {
+                    $keterangan = trim($keterangan . ' [Status sensus: ' . $status_csv . ']');
+                    $status = StatusAset::firstOrCreate(['nama_status' => 'Tersedia']);
+                }
+                $status_id = $status->id;
                 $lokasi_id = Lokasi::cariAtauBuat($lokasi_csv)?->id;
 
                 // Register awal: angka/rentang dari file ("000124 s/d 000128"),
