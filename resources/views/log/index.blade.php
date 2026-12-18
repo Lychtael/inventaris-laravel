@@ -44,6 +44,10 @@
                         </table>
                     </div>
 
+                    <div class="mt-3">
+                        {{ $log->links() }}
+                    </div>
+
                 </div>
             </div>
         </div>

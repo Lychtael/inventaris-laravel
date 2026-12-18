@@ -464,6 +464,7 @@ class BarangController extends Controller
                       ->orWhereHas('lokasi', fn ($q) => $q->where('nama_lokasi', 'LIKE', "%$keyword%"));
             })
             ->orderBy('nama_barang', 'asc')
+            ->limit(100) // hasil pencarian cepat dibatasi agar tidak memuat seluruh tabel
             ->get(); // Ambil sebagai Collection (bukan Paginator)
 
         // Kembalikan view partial (body tabel)

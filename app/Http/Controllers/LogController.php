@@ -19,7 +19,8 @@ class LogController extends Controller
         // berkat relasi yang kita buat di model.
         $log = LogAktivitas::with('pengguna')
                             ->orderBy('dibuat_pada', 'desc')
-                            ->get();
+                            ->orderBy('id', 'desc')
+                            ->paginate(50);
 
         return view('log.index', [
             'log' => $log,
