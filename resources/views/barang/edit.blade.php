@@ -157,7 +157,7 @@
                                     </div>
                                     <div class="col-6">
                                         <div class="mb-3">
-                                            <label for="harga" class="form-label">Harga (Rp)</label>
+                                            <label for="harga" class="form-label">Harga Satuan (Rp)</label>
                                             <input type="number" class="form-control @error('harga') is-invalid @enderror" 
                                                    id="harga" name="harga" value="{{ old('harga', $barang->harga) }}">
                                             @error('harga') <div class="invalid-feedback">{{ $message }}</div> @enderror

@@ -100,7 +100,7 @@
                                     <th>Tahun</th>
                                     <th>Ukuran</th>
                                     <th>Satuan</th>
-                                    <th>Harga (Rp)</th>
+                                    <th>Harga Satuan (Rp)</th>
                                     <th>Lokasi</th>
                                     <th>Kondisi</th>
                                     <th>Status</th>

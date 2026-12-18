@@ -54,6 +54,7 @@ class ProcessAsetImport implements ShouldQueue
             $rows = Excel::toArray(new \StdClass, $fullPath)[0]; // Ambil sheet pertama [0]
             
             $totalAsetDibuat = 0;
+            $totalDilewati = 0; // unit yang (kode_barang, register)-nya sudah ada
             $barisCsvKe = 0; // Index array dimulai dari 0
 
             // Baca semua baris dari file Excel
@@ -112,8 +113,34 @@ class ProcessAsetImport implements ShouldQueue
                 $status_id = StatusAset::firstOrCreate(['nama_status' => $status_csv])->id;
                 $lokasi_id = Lokasi::cariAtauBuat($lokasi_csv)?->id;
 
-                // LOGIKA UTAMA: Loop berdasarkan 'JUMLAH'
+                // Register awal: angka/rentang dari file ("000124 s/d 000128"),
+                // atau lanjut dari register terakhir kode barang bila kosong.
+                $kode = Barang::formatKodeBarang($kode_barang);
+                $rentang = Barang::parseRentangRegister($register);
+                if ($rentang !== null) {
+                    $registerAwal = $rentang[0];
+                    if ($rentang[1] - $rentang[0] + 1 !== $jumlah) {
+                        Log::warning("Import Excel: baris {$barisCsvKe}, rentang register {$register} tidak sama dengan jumlah {$jumlah}; dipakai jumlah.");
+                    }
+                } elseif ($kode !== null && Barang::formatRegister($register) === null) {
+                    $registerAwal = Barang::registerBerikutnya($kode);
+                } else {
+                    $registerAwal = null; // register teks bebas / tanpa kode barang
+                }
+
+                // LOGIKA UTAMA: Loop berdasarkan 'JUMLAH' (1 record = 1 unit)
                 for ($i = 0; $i < $jumlah; $i++) {
+                    $registerUnit = $registerAwal !== null
+                        ? Barang::formatRegister((string) ($registerAwal + $i))
+                        : ($i === 0 ? Barang::formatRegister($register) : null);
+
+                    // Impor ulang file yang sama tidak menggandakan aset
+                    if ($kode !== null && $registerUnit !== null
+                        && Barang::where('kode_barang', $kode)->where('register', $registerUnit)->exists()) {
+                        $totalDilewati++;
+                        continue;
+                    }
+
                     Barang::create([
                         // Data dari Dropdown
                         'id_dinas' => $this->id_dinas,
@@ -128,7 +155,7 @@ class ProcessAsetImport implements ShouldQueue
                         // Data Teks Manual dari CSV
                         'nama_barang' => $nama_barang_dan_jenis,
                         'kode_barang' => $kode_barang,
-                        'register' => str_pad($register + $i, 6, '0', STR_PAD_LEFT), 
+                        'register' => $registerUnit,
                         'merk_type' => $merk_type,
                         'nomor_spek' => $nomor_spek,
                         'bahan' => $bahan,
@@ -151,6 +178,7 @@ class ProcessAsetImport implements ShouldQueue
                 'aksi' => 'IMPORT',
                 'tabel' => 'barang',
                 'keterangan' => "Berhasil mengimpor {$totalAsetDibuat} unit aset dari file Excel/CSV."
+                    . ($totalDilewati > 0 ? " {$totalDilewati} unit dilewati karena register sudah ada." : '')
             ]);
             
             DB::commit();

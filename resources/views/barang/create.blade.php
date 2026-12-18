@@ -104,10 +104,22 @@
                                     <div class="col-6">
                                         <div class="mb-3">
                                             <label for="register" class="form-label">Register</label>
-                                            <input type="text" class="form-control @error('register') is-invalid @enderror" 
-                                                   id="register" name="register" value="{{ old('register') }}">
+                                            <input type="text" class="form-control @error('register') is-invalid @enderror"
+                                                   id="register" name="register" value="{{ old('register') }}"
+                                                   placeholder="Kosongkan = otomatis">
                                             @error('register') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                         </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="jumlah" class="form-label">Jumlah Unit</label>
+                                    <input type="number" min="1" max="500" class="form-control @error('jumlah') is-invalid @enderror"
+                                           id="jumlah" name="jumlah" value="{{ old('jumlah', 1) }}">
+                                    @error('jumlah') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    <div class="form-text">
+                                        Setiap unit disimpan sebagai satu aset dengan register berurutan.
+                                        Register boleh diisi nomor awal (000124) atau rentang (000124 s/d 000128);
+                                        bila dikosongkan, register melanjutkan nomor terakhir kode barang tersebut.
                                     </div>
                                 </div>
                                 <div class="mb-3">
@@ -157,7 +169,7 @@
                                     </div>
                                     <div class="col-6">
                                         <div class="mb-3">
-                                            <label for="harga" class="form-label">Harga (Rp)</label>
+                                            <label for="harga" class="form-label">Harga Satuan (Rp)</label>
                                             <input type="number" class="form-control @error('harga') is-invalid @enderror" 
                                                    id="harga" name="harga" value="{{ old('harga', 0) }}">
                                             @error('harga') <div class="invalid-feedback">{{ $message }}</div> @enderror

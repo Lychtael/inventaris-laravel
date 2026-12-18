@@ -45,6 +45,80 @@ class Barang extends Model
         'harga',
     ];
 
+    /** Register Permendagri: 6 digit dengan nol di depan, urut per kode barang. */
+    public const PANJANG_REGISTER = 6;
+
+    /**
+     * Rapikan register: angka murni dipad jadi 6 digit ("124" -> "000124"),
+     * nilai kosong atau "-" jadi null, selain itu dibiarkan apa adanya.
+     */
+    public static function formatRegister($register): ?string
+    {
+        $register = trim((string) $register);
+
+        if ($register === '' || $register === '-') {
+            return null;
+        }
+
+        return ctype_digit($register)
+            ? str_pad(ltrim($register, '0') ?: '0', self::PANJANG_REGISTER, '0', STR_PAD_LEFT)
+            : $register;
+    }
+
+    /**
+     * Baca register tunggal ("000124") atau rentang ("000124 s/d 000128",
+     * "124-128", "124 sampai 128"). Hasil [awal, akhir] dalam angka,
+     * atau null bila bukan register angka.
+     */
+    public static function parseRentangRegister($register): ?array
+    {
+        $register = trim((string) $register);
+
+        if (ctype_digit($register)) {
+            return [(int) $register, (int) $register];
+        }
+
+        if (preg_match('/^(\d+)\s*(?:s\s*\/\s*d|s\.d\.?|sd|sampai|-)\s*(\d+)$/i', $register, $m)
+            && (int) $m[2] >= (int) $m[1]) {
+            return [(int) $m[1], (int) $m[2]];
+        }
+
+        return null;
+    }
+
+    /**
+     * Nomor register berikutnya untuk satu kode barang (register angka terbesar + 1).
+     */
+    public static function registerBerikutnya(string $kodeBarang): int
+    {
+        $terakhir = static::where('kode_barang', $kodeBarang)
+            ->whereNotNull('register')
+            ->pluck('register')
+            ->filter(fn ($r) => ctype_digit((string) $r))
+            ->map(fn ($r) => (int) $r)
+            ->max();
+
+        return ($terakhir ?? 0) + 1;
+    }
+
+    protected function setRegisterAttribute($value): void
+    {
+        $this->attributes['register'] = self::formatRegister($value);
+    }
+
+    /** Kode barang kosong atau "-" disimpan sebagai null. */
+    public static function formatKodeBarang($kode): ?string
+    {
+        $kode = trim((string) $kode);
+
+        return ($kode === '' || $kode === '-') ? null : $kode;
+    }
+
+    protected function setKodeBarangAttribute($value): void
+    {
+        $this->attributes['kode_barang'] = self::formatKodeBarang($value);
+    }
+
     // === RELASI BARU (BELONGS TO) ===
 
     public function dinas() {

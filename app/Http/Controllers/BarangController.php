@@ -13,6 +13,9 @@ use App\Models\Lokasi;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Jobs\ProcessAsetImport; 
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -82,8 +85,61 @@ class BarangController extends Controller
      */
     public function store(Request $request)
     {
-        // Validasi baru (LENGKAP)
-        $validated = $request->validate([
+        $validated = $request->validate($this->aturanValidasi() + [
+            // Register boleh tunggal ("000124") atau rentang ("000124 s/d 000128")
+            'register' => 'nullable|string|max:30',
+            'jumlah' => 'nullable|integer|min:1|max:500',
+        ]);
+
+        $jumlah = (int) ($validated['jumlah'] ?? 1);
+        unset($validated['jumlah']);
+
+        $kode = Barang::formatKodeBarang($validated['kode_barang'] ?? null);
+        $daftarRegister = $this->susunDaftarRegister($validated['register'] ?? null, $jumlah, $kode);
+
+        if ($kode !== null) {
+            $sudahAda = Barang::where('kode_barang', $kode)
+                ->whereIn('register', array_filter($daftarRegister))
+                ->orderBy('register')
+                ->pluck('register');
+
+            if ($sudahAda->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'register' => 'Register sudah dipakai untuk kode barang ' . $kode . ': '
+                        . $sudahAda->take(10)->implode(', ') . ($sudahAda->count() > 10 ? ', ...' : ''),
+                ]);
+            }
+        }
+
+        $dibuat = DB::transaction(function () use ($validated, $daftarRegister) {
+            return collect($daftarRegister)->map(
+                fn ($register) => Barang::create(['register' => $register] + $validated)
+            );
+        });
+
+        $pertama = $dibuat->first();
+        $rentang = $dibuat->count() > 1
+            ? $pertama->register . ' s/d ' . $dibuat->last()->register
+            : $pertama->register;
+
+        // -- LOGGING --
+        LogAktivitas::create([
+            'id_pengguna' => Auth::id(),
+            'aksi' => 'TAMBAH',
+            'tabel' => 'barang',
+            'keterangan' => 'Menambah ' . $dibuat->count() . ' unit aset baru: ' . $pertama->nama_barang . ' (Reg: ' . $rentang . ')'
+        ]);
+
+        return redirect()->route('barang.index')
+                         ->with('success', $dibuat->count() . ' unit aset berhasil ditambahkan.');
+    }
+
+    /**
+     * Aturan validasi yang sama untuk tambah & ubah aset (tanpa register).
+     */
+    private function aturanValidasi(): array
+    {
+        return [
             // Grup 1: Relasi (Dropdown)
             'id_dinas' => 'required|exists:dinas,id',
             'id_bidang' => 'required|exists:bidang,id',
@@ -91,37 +147,63 @@ class BarangController extends Controller
             'id_sumber' => 'required|exists:sumber_barang,id',
             'id_kondisi' => 'required|exists:kondisi,id',
             'id_status_aset' => 'required|exists:status_aset,id',
-            
+            'id_lokasi' => 'nullable|exists:lokasi,id',
+
             // Grup 2: Data Teks (Manual)
             'nama_barang' => 'required|string|max:255',
             'kode_barang' => 'nullable|string|max:100',
-            'register' => 'nullable|string|max:100',
             'merk_type' => 'nullable|string|max:100',
             'nomor_spek' => 'nullable|string|max:100',
             'bahan' => 'nullable|string|max:100',
             'ukuran' => 'nullable|string|max:100',
             'satuan' => 'nullable|string|max:50',
-            'id_lokasi' => 'nullable|exists:lokasi,id',
             'pengguna' => 'nullable|string|max:150',
             'keterangan' => 'nullable|string',
 
-            // Grup 3: Data Angka (Manual)
+            // Grup 3: Data Angka (Manual) - harga = harga satuan per unit
             'tahun_pembelian' => 'nullable|integer|min:1900|max:'.(date('Y') + 1),
             'harga' => 'nullable|numeric|min:0',
-        ]);
+        ];
+    }
 
-        $barang = Barang::create($validated);
+    /**
+     * Tentukan register tiap unit yang akan dibuat.
+     * - rentang "000124 s/d 000128" -> 5 unit, jumlah diabaikan
+     * - register awal + jumlah N    -> N register berurutan
+     * - kosong + ada kode barang    -> lanjut dari register terakhir kode itu
+     * - kosong tanpa kode barang    -> register dibiarkan kosong
+     */
+    private function susunDaftarRegister(?string $register, int $jumlah, ?string $kode): array
+    {
+        if (blank($register) || trim($register) === '-') {
+            if ($kode === null) {
+                return array_fill(0, $jumlah, null);
+            }
+            $awal = Barang::registerBerikutnya($kode);
+            $akhir = $awal + $jumlah - 1;
+        } else {
+            $rentang = Barang::parseRentangRegister($register);
 
-        // -- LOGGING --
-        LogAktivitas::create([
-            'id_pengguna' => Auth::id(),
-            'aksi' => 'TAMBAH',
-            'tabel' => 'barang',
-            'keterangan' => 'Menambah aset baru: ' . $barang->nama_barang . ' (Reg: ' . $barang->register . ')'
-        ]);
+            if ($rentang === null) {
+                if ($jumlah > 1) {
+                    throw ValidationException::withMessages([
+                        'register' => 'Untuk lebih dari 1 unit, register harus berupa angka (contoh: 000124) atau rentang (contoh: 000124 s/d 000128).',
+                    ]);
+                }
+                return [Barang::formatRegister($register)];
+            }
 
-        return redirect()->route('barang.index')
-                         ->with('success', 'Data Aset berhasil ditambahkan.');
+            [$awal, $akhir] = $rentang;
+            if ($awal === $akhir) {
+                $akhir = $awal + $jumlah - 1;
+            }
+        }
+
+        if ($akhir - $awal + 1 > 500) {
+            throw ValidationException::withMessages(['register' => 'Maksimal 500 unit sekali input.']);
+        }
+
+        return array_map(fn ($n) => Barang::formatRegister((string) $n), range($awal, $akhir));
     }
 
     /**
@@ -163,32 +245,24 @@ class BarangController extends Controller
      */
     public function update(Request $request, Barang $barang)
     {
-        // Validasi baru (LENGKAP)
-        $validated = $request->validate([
-            // Grup 1: Relasi (Dropdown)
-            'id_dinas' => 'required|exists:dinas,id',
-            'id_bidang' => 'required|exists:bidang,id',
-            'id_jenis' => 'required|exists:jenis_barang,id',
-            'id_sumber' => 'required|exists:sumber_barang,id',
-            'id_kondisi' => 'required|exists:kondisi,id',
-            'id_status_aset' => 'required|exists:status_aset,id',
-            
-            // Grup 2: Data Teks (Manual)
-            'nama_barang' => 'required|string|max:255',
-            'kode_barang' => 'nullable|string|max:100',
-            'register' => 'nullable|string|max:100',
-            'merk_type' => 'nullable|string|max:100',
-            'nomor_spek' => 'nullable|string|max:100',
-            'bahan' => 'nullable|string|max:100',
-            'ukuran' => 'nullable|string|max:100',
-            'satuan' => 'nullable|string|max:50',
-            'id_lokasi' => 'nullable|exists:lokasi,id',
-            'pengguna' => 'nullable|string|max:150',
-            'keterangan' => 'nullable|string',
+        // Rapikan dulu supaya cek unik membandingkan format yang sama ("124" = "000124")
+        $kode = Barang::formatKodeBarang($request->input('kode_barang'));
+        $register = Barang::formatRegister($request->input('register'));
+        if ($register === null && $kode !== null) {
+            $register = Barang::formatRegister((string) Barang::registerBerikutnya($kode));
+        }
+        $request->merge(['kode_barang' => $kode, 'register' => $register]);
 
-            // Grup 3: Data Angka (Manual)
-            'tahun_pembelian' => 'nullable|integer|min:1900|max:'.(date('Y') + 1),
-            'harga' => 'nullable|numeric|min:0',
+        $validated = $request->validate($this->aturanValidasi() + [
+            // Unik per kode barang (tanpa kode barang tidak dicek, sama seperti unique index DB)
+            'register' => array_filter([
+                'nullable', 'string', 'max:30',
+                $kode === null ? null : Rule::unique('barang', 'register')
+                    ->where(fn ($q) => $q->where('kode_barang', $kode))
+                    ->ignore($barang->id),
+            ]),
+        ], [
+            'register.unique' => 'Register ini sudah dipakai aset lain dengan kode barang yang sama.',
         ]);
 
         $barang->update($validated);
@@ -322,7 +396,7 @@ class BarangController extends Controller
                 'Tahun Pembelian',
                 'Ukuran (P,S,D)',
                 'Satuan',
-                'Harga (Rp)',
+                'Harga Satuan (Rp)',
                 'Lokasi',
                 'Kondisi',
                 'Status Aset',
