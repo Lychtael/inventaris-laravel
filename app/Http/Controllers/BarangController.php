@@ -12,6 +12,7 @@ use App\Models\StatusAset;
 use App\Models\Lokasi;
 use App\Models\KodeBarang;
 use App\Models\Pegawai;
+use App\Models\Sensus;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -235,9 +236,17 @@ class BarangController extends Controller
         // Load semua relasi
         $barang->load(['dinas', 'bidang', 'jenis', 'sumber', 'kondisi', 'statusAset', 'lokasi', 'pengguna', 'referensiKode',
             'riwayatPengguna.pegawai', 'riwayatPengguna.lokasi']);
+        // Sensus yang sedang berjalan dan mencakup aset ini: bisa langsung dicatat dari sini (alur scan QR)
+        $sensusAktif = Sensus::where('status', Sensus::BERJALAN)->get()
+            ->filter(fn (Sensus $s) => $s->mencakup($barang))
+            ->each(fn (Sensus $s) => $s->setRelation('detailAset', $s->detail()->where('id_barang', $barang->id)->first()));
+
         return view('barang.detail', [
             'barang' => $barang,
-            'judul' => 'Detail Aset'
+            'judul' => 'Detail Aset',
+            'sensus_aktif' => $sensusAktif,
+            'kondisi_list' => $sensusAktif->isNotEmpty() ? Kondisi::orderBy('id')->get() : collect(),
+            'lokasi_list' => $sensusAktif->isNotEmpty() ? Lokasi::orderBy('nama_lokasi')->get() : collect(),
         ]);
     }
 

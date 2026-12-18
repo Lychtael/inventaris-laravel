@@ -20,6 +20,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\LabelController;
 use App\Http\Controllers\ScanController;
+use App\Http\Controllers\SensusController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -58,6 +59,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/scan/cari', [ScanController::class, 'cari'])->name('scan.cari');
     Route::get('/aset/{kode}/{register}', [ScanController::class, 'qr'])->name('aset.qr')
         ->where(['kode' => '[0-9.]+', 'register' => '[0-9]+']);
+
+    // Sensus / inventarisasi fisik
+    Route::resource('sensus', SensusController::class)->only(['index', 'create', 'store', 'show', 'destroy'])
+        ->parameters(['sensus' => 'sensus']);
+    Route::get('/sensus/{sensus}/cek/{barang}', [SensusController::class, 'cek'])->name('sensus.cek');
+    Route::post('/sensus/{sensus}/catat/{barang}', [SensusController::class, 'catat'])->name('sensus.catat');
+    Route::delete('/sensus/{sensus}/catat/{barang}', [SensusController::class, 'batal'])->name('sensus.batal');
+    Route::post('/sensus/{sensus}/selesai', [SensusController::class, 'selesai'])->name('sensus.selesai');
+    Route::post('/sensus/{sensus}/terapkan', [SensusController::class, 'terapkan'])->name('sensus.terapkan');
+    Route::get('/sensus/{sensus}/berita-acara', [SensusController::class, 'beritaAcara'])->name('sensus.beritaAcara');
 
     // Laporan resmi (Buku Inventaris, KIB, KIR, rekap)
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');

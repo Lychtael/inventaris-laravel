@@ -17,6 +17,24 @@
                             @if (session('success'))
                                 <div class="alert alert-success">{{ session('success') }}</div>
                             @endif
+                            @foreach ($sensus_aktif ?? [] as $s)
+                                @php($catatan = $s->detailAset)
+                                <div class="alert alert-primary">
+                                    <div class="d-flex justify-content-between">
+                                        <strong>Sensus berjalan: {{ $s->nama }}</strong>
+                                        @if ($catatan)
+                                            <span class="badge {{ $catatan->hasil === 'ditemukan' ? 'bg-success' : 'bg-danger' }}">
+                                                Sudah dicatat {{ $catatan->hasil === 'ditemukan' ? 'ditemukan' : 'tidak ditemukan' }}
+                                            </span>
+                                        @else
+                                            <span class="badge bg-light text-dark">Belum dicek</span>
+                                        @endif
+                                    </div>
+                                    <div class="mt-2">
+                                        @include('sensus._form_catat', ['sensus' => $s, 'detail' => $catatan, 'kembali' => route('barang.show', $barang)])
+                                    </div>
+                                </div>
+                            @endforeach
                             <h5 class="card-title">{{ $barang->nama_barang }}</h5>
                             <table class="table table-sm table-borderless w-auto mb-3">
                                 <tr><th class="pe-4">Kode Barang</th><td>{{ $barang->kode_barang ?? '-' }}@if ($barang->referensiKode) <small class="text-muted">({{ $barang->referensiKode->uraian }})</small>@endif</td></tr>

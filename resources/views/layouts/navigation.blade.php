@@ -27,6 +27,9 @@
                     <x-nav-link :href="route('scan.index')" :active="request()->routeIs('scan.*')">
                         Scan
                     </x-nav-link>
+                    <x-nav-link :href="route('sensus.index')" :active="request()->routeIs('sensus.*')">
+                        Sensus
+                    </x-nav-link>
                     <x-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
                         Laporan
                     </x-nav-link>
@@ -122,6 +125,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('scan.index')" :active="request()->routeIs('scan.*')">
                 Scan Aset
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('sensus.index')" :active="request()->routeIs('sensus.*')">
+                Sensus
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
                 Laporan
